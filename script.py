@@ -171,13 +171,16 @@ def detect(detector, color):
     tip_points = tip_points[~np.isnan(tip_points).any(axis=1)]
     base_points = base_points[~np.isnan(base_points).any(axis=1)]
 
-    return tip_points, base_points
+    # a bit easier to work in mm idk
+    return tip_points*100, base_points*100
 
 def saber_frame(tip_point, base_point):
     
     saber_point_diff = tip_point - base_point
     distance = np.linalg.norm(saber_point_diff)
     z_axis = saber_point_diff/distance
+
+    return z_axis
 
 def home():
     measured_zero = [-0.04625704, -0.45930759,  0.09208055, -0.05188621,  0.09883064,  0.40833193, -0.053688  ] #arbitrary joints values for an xyz origin
@@ -317,22 +320,27 @@ elif argument=="calibrate":
     R1 = np.array([[1, 0, 0], [0, -1, 0], [0, 0, -1]])
     move_between_points(np.array([300, 0, 200])-init_pos, Rotation.from_matrix(R1), kinematic_parameters, speed=0.3, absRot=True)
 
-    pos1_tip, pos1s_base = detect(detector, color)
+    pos1_tip, pos1_base = detect(detector, color)
     p1_t = np.mean(pos1_tip, axis=0)
+    p1_b = np.mean(pos1_base, axis=0)
     print(f"single pt: {p1_t}")
 
+    endeff_pos = get_position(robot.joint_values, kinematic_parameters)
+    print(f"tip_diff: {p1_t - endeff_pos}")
+    print(f"base_diff: {p1_b - endeff_pos}")
 
-    R2 = np.array([[0, 1, 0], [-1, 0, 0], [0, 0, 1]])
-    move_between_points(np.array([250, -150, 0]), Rotation.from_matrix(R2), kinematic_parameters, speed=0.5)
 
-    pos2_tip, pos2_base = detect(detector, color)
+    # R2 = np.array([[0, 1, 0], [-1, 0, 0], [0, 0, 1]])
+    # move_between_points(np.array([250, -150, 0]), Rotation.from_matrix(R2), kinematic_parameters, speed=0.5)
 
-    R3 = np.array([[0, 0, 1], [0, -1, 0], [1, 0, 0]])
-    move_between_points(np.array([0, 0, -150]), Rotation.from_matrix(R3), kinematic_parameters, speed=0.5, absRot=True)
+    # pos2_tip, pos2_base = detect(detector, color)
 
-    pos3_tip, pos3_base = detect(detector, color)
+    # R3 = np.array([[0, 0, 1], [0, -1, 0], [1, 0, 0]])
+    # move_between_points(np.array([0, 0, -150]), Rotation.from_matrix(R3), kinematic_parameters, speed=0.5, absRot=True)
 
-    print(pos1_tip)
-    print(pos2_tip)
-    print(pos3_tip)
+    # pos3_tip, pos3_base = detect(detector, color)
+
+    # print(pos1_tip)
+    # print(pos2_tip)
+    # print(pos3_tip)
 
