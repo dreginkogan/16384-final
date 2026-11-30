@@ -127,7 +127,6 @@ def move_between_points(diff, rot_diff, kinematic_parameters, steps=5, speed=0.4
         q = inv_kin(stepEndPos, slerp(i/steps).as_matrix(), kinematic_parameters, robot.joint_values)
         robot.set_joint_targets(q, speed=speed, wait=False) if i<steps else robot.set_joint_targets(q, speed=speed, wait=True)
 
-
 def inv_kin(p_target, r_target, kin_params, q0, iters = 10000, p_tolerance=0.02, r_tolerance=0.01, rot_weight=100):
 
     q = np.array(q0, dtype=float)
@@ -180,12 +179,13 @@ def detect(detector, color):
 
     return tip_points, base_points
 
+def home():
+    measured_zero = [-0.04625704, -0.45930759,  0.09208055, -0.05188621,  0.09883064,  0.40833193, -0.053688  ] #arbitrary joints values for an xyz origin
+    robot.set_joint_targets(measured_zero, wait=True) # measured these irl
 
 
 argument = arguments[0]
 
-measured_zero = [-0.04625704, -0.45930759,  0.09208055, -0.05188621,  0.09883064,  0.40833193, -0.053688  ] #arbitrary joints values for an xyz origin
-robot.set_joint_targets(measured_zero, wait=True) # measured these irl
 
 robot.show()
 
@@ -247,6 +247,7 @@ elif argument=="grasp":
     # grasps lightsaber
     # detector = LightsaberDetector()
     # robot.register_visualizer(detector)
+    home()
 
     R1 = np.array([[1, 0, 0], [0, -1, 0], [0, 0, -1]])
     move_between_points(np.array([300, 0, 0])-init_pos, Rotation.from_matrix(R1), kinematic_parameters, speed=0.5, absRot=True)
