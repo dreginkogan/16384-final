@@ -315,19 +315,17 @@ elif argument=="calibrate":
     robot.register_visualizer(detector)
     color = "green"
 
-    home()
+    # home()
 
-    R1 = np.array([[1, 0, 0], [0, -1, 0], [0, 0, -1]])
-    move_between_points(np.array([300, 0, 200])-init_pos, Rotation.from_matrix(R1), kinematic_parameters, speed=0.3, absRot=True)
+    # R1 = np.array([[1, 0, 0], [0, -1, 0], [0, 0, -1]])
+    # move_between_points(np.array([300, 0, 200])-init_pos, Rotation.from_matrix(R1), kinematic_parameters, speed=0.3, absRot=True)
 
     pos1_tip, pos1_base = detect(detector, color)
     p1_t = np.mean(pos1_tip, axis=0)
     p1_b = np.mean(pos1_base, axis=0)
     print(f"single pt: {p1_t}")
 
-    endeff_pos = get_position(robot.joint_values, kinematic_parameters)
-    print(f"tip_diff: {p1_t - endeff_pos}")
-    print(f"base_diff: {p1_b - endeff_pos}")
+    print(saber_frame)
 
 
     # R2 = np.array([[0, 1, 0], [-1, 0, 0], [0, 0, 1]])
