@@ -162,8 +162,25 @@ if len(arguments) != 1:
     print("ERROR: provide an argument for a specific task for the arm to do")
     sys.exit()
 
-print("m1 for milestone 1")
-print("m2invkintest")
+def detect(detector, color):
+    points = np.zeros((100, 2, 3))
+
+    for i in range(1, 101): # reads for 2 seconds
+        reading = detector.query(color)
+        points[i-1] = reading
+        sleep(2/100)
+
+    tip_points = points[:, 0, :]
+    base_points = points[:, 1, :]
+
+    # remove nan values
+
+    tip_points = tip_points[~np.isnan(tip_points).any(axis=1)]
+    base_points = base_points[~np.isnan(base_points).any(axis=1)]
+
+    return tip_points, base_points
+
+
 
 argument = arguments[0]
 
@@ -226,7 +243,8 @@ elif argument=="m2":
     ends3 = detector.query("red")
     print(ends3)
     
-elif argument=="m2grasp":
+elif argument=="grasp":
+    # grasps lightsaber
     detector = LightsaberDetector()
     robot.register_visualizer(detector)
 
@@ -253,7 +271,7 @@ elif argument=="m2grasp":
 
     ends3 = detector.query("red")
     print(ends3)
-elif argument=="m2plane":
+elif argument=="vizplane":
     detector = LightsaberDetector()
     robot.register_visualizer(detector)
 
@@ -289,18 +307,29 @@ elif argument=="m2plane":
     plane_v = vectors.T[np.argmin(la)]
 
     print(com) # seems to be in meters?
-    print(plane_v) # seems to be in meters too?
-
-    # how to find direction of least variance for the normal???
-    # plt.figure()
-    # ax = plt.subplot(111, projection='3d')
+    print(plane_v) # normal vector, has imaginary numbers for some reason
     
     d = np.dot(np.real(plane_v), com)
     plane = np.append(np.real(plane_v), -d)
     # print(plane)
     detector.draw_plane(plane, center=com)
 
+elif argument=="calibrate":
+    detector = LightsaberDetector()
+    robot.register_visualizer(detector)
+
+    R1 = np.array([[1, 0, 0], [0, -1, 0], [0, 0, -1]])
+    move_between_points(np.array([300, 0, 0])-init_pos, Rotation.from_matrix(R1), kinematic_parameters, speed=0.5, absRot=True)
+
+    points = np.zeros((100, 2, 3))
+    # print(points[1])
+    for i in range(1, 101):
+        reading = detector.query("red")
+        points[i-1] = reading
+        sleep(2/100)
+
     
 
-print("complete")
+
+
 input("press enter to terminate")
