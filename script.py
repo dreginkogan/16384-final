@@ -163,8 +163,8 @@ def detect(detector, color):
         points[i-1] = reading
         sleep(2/100)
     print(points)
-    tip_points = points[:, 0, :]
-    base_points = points[:, 1, :]
+    base_points = points[:, 0, :]
+    tip_points = points[:, 1, :]
 
     # remove nan values
 
