@@ -238,7 +238,8 @@ elif argument=="m2":
 
     ends3 = detector.query("red")
     print(ends3)
-    
+elif argument=="home":
+    home()
 elif argument=="grasp":
     home()
     input("done homing, press enter to run")
