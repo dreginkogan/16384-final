@@ -161,7 +161,7 @@ def detect(detector, color):
         reading = detector.query(color)
         points[i-1] = reading
         sleep(2/100)
-
+    print(points)
     tip_points = points[:, 0, :]
     base_points = points[:, 1, :]
 
@@ -303,20 +303,22 @@ elif argument=="calibrate":
     detector = LightsaberDetector()
     robot.register_visualizer(detector)
 
+    color = "green"
+
     R1 = np.array([[1, 0, 0], [0, -1, 0], [0, 0, -1]])
     move_between_points(np.array([300, 0, 0])-init_pos, Rotation.from_matrix(R1), kinematic_parameters, speed=0.5, absRot=True)
 
-    pos1_tip, pos1_base = detect(detector, "red")
+    pos1_tip, pos1_base = detect(detector, color)
 
     R2 = np.array([[0, 1, 0], [-1, 0, 0], [0, 0, 1]])
     move_between_points(np.array([250, -150, 200]), Rotation.from_matrix(R2), kinematic_parameters, speed=0.3)
 
-    pos2_tip, pos2_base = detect(detector, "red")
+    pos2_tip, pos2_base = detect(detector, color)
 
     R3 = np.array([[0, 0, 1], [0, -1, 0], [1, 0, 0]])
     move_between_points(np.array([0, 0, -150]), Rotation.from_matrix(R3), kinematic_parameters, speed=0.3, absRot=True)
 
-    pos3_tip, pos3_base = detect(detector, "red")
+    pos3_tip, pos3_base = detect(detector, color)
 
     print(pos1_tip)
     print(pos2_tip)
