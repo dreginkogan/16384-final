@@ -172,7 +172,7 @@ def detect(detector, color):
     base_points = base_points[~np.isnan(base_points).any(axis=1)]
 
     # a bit easier to work in mm idk
-    return tip_points*100, base_points*100
+    return tip_points*1000, base_points*1000
 
 def saber_frame(tip_point, base_point):
     
