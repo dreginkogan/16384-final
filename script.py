@@ -154,13 +154,6 @@ def inv_kin(p_target, r_target, kin_params, q0, iters = 10000, p_tolerance=0.02,
 
     return q
 
-
-arguments = sys.argv[1:] # got this online -- makes running commands and doing certain tasks easier
-
-if len(arguments) != 1:
-    print("ERROR: provide an argument for a specific task for the arm to do")
-    sys.exit()
-
 def detect(detector, color):
     points = np.zeros((100, 2, 3))
 
@@ -183,6 +176,13 @@ def home():
     measured_zero = [-0.04625704, -0.45930759,  0.09208055, -0.05188621,  0.09883064,  0.40833193, -0.053688  ] #arbitrary joints values for an xyz origin
     robot.set_joint_targets(measured_zero, wait=True) # measured these irl
 
+arguments = sys.argv[1:] # got this online -- makes running commands and doing certain tasks easier
+
+if len(arguments) != 1:
+    print("ERROR: provide an argument for a specific task for the arm to do")
+    sys.exit()
+
+
 
 argument = arguments[0]
 
@@ -193,7 +193,6 @@ init_pos = get_position(robot.joint_values, kinematic_parameters)
 
 print(f"initial position = {init_pos}")
 
-input("press enter to run")
 
 
 if argument == "m1":
@@ -244,11 +243,9 @@ elif argument=="m2":
     print(ends3)
     
 elif argument=="grasp":
-    # grasps lightsaber
-    # detector = LightsaberDetector()
-    # robot.register_visualizer(detector)
     home()
-
+    input("done homing, press enter to run")
+    
     R1 = np.array([[1, 0, 0], [0, -1, 0], [0, 0, -1]])
     move_between_points(np.array([300, 0, 0])-init_pos, Rotation.from_matrix(R1), kinematic_parameters, speed=0.5, absRot=True)
     robot.grip(1)
@@ -258,21 +255,8 @@ elif argument=="grasp":
     robot.grip(0)
     move_between_points(np.array([0, 0, 80]), Rotation.identity(), kinematic_parameters, speed=0.3)
 
-    # ends1 = detector.query("red")
-    # print(ends1)
-
-    # R2 = np.array([[0, 1, 0], [-1, 0, 0], [0, 0, 1]])
-    # move_between_points(np.array([250, -150, 200]), Rotation.from_matrix(R2), kinematic_parameters, speed=0.3)
-
-    # ends2 = detector.query("red")
-    # print(ends2)
-
-    # R3 = np.array([[0, 0, 1], [0, -1, 0], [1, 0, 0]])
-    # move_between_points(np.array([0, 0, -150]), Rotation.from_matrix(R3), kinematic_parameters, speed=0.3, absRot=True)
-
-    # ends3 = detector.query("red")
-    # print(ends3)
 elif argument == "release":
+    input("hold onto the lightsaber, then press enter to release")
     robot.grip(1)
 
 elif argument=="vizplane":
