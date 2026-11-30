@@ -308,12 +308,12 @@ elif argument=="calibrate":
     home()
 
     R1 = np.array([[1, 0, 0], [0, -1, 0], [0, 0, -1]])
-    move_between_points(np.array([300, -150, 0])-init_pos, Rotation.from_matrix(R1), kinematic_parameters, speed=0.5, absRot=True)
+    move_between_points(np.array([350, -100, 0])-init_pos, Rotation.from_matrix(R1), kinematic_parameters, speed=0.5, absRot=True)
 
     pos1_tip, pos1_base = detect(detector, color)
 
     R2 = np.array([[0, 1, 0], [-1, 0, 0], [0, 0, 1]])
-    move_between_points(np.array([250, 0, 200]), Rotation.from_matrix(R2), kinematic_parameters, speed=0.3)
+    move_between_points(np.array([200, -50, 200]), Rotation.from_matrix(R2), kinematic_parameters, speed=0.3)
 
     pos2_tip, pos2_base = detect(detector, color)
 
@@ -326,6 +326,3 @@ elif argument=="calibrate":
     print(pos2_tip)
     print(pos3_tip)
 
-
-
-input("press enter to terminate")
