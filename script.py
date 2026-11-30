@@ -174,13 +174,38 @@ def detect(detector, color):
     # a bit easier to work in mm idk
     return tip_points*1000, base_points*1000
 
-def saber_frame(tip_point, base_point):
+def saber_frame(tip_point, base_point, q, kin_params):
+    # returns base to saber tip transform
+
     
     saber_point_diff = tip_point - base_point
     distance = np.linalg.norm(saber_point_diff)
     z_axis = saber_point_diff/distance
 
-    return z_axis
+    # # how to find transform between points axes? slerp????
+
+    # endeff_transform = transform(kin_params(q))[-1, :, :]
+
+    # z - along the line connecting two points
+    # y is the same as y on the endeff
+    # can get x from cross product
+
+
+    y_axis = transform(kin_params(q))[-1, :3, 2]
+    x_axis = np.cross(y_axis, z_axis) # order from right hand rule
+
+
+    h = np.eye(4)
+
+    # ughghghghghg
+
+    h[:3, 0] = x_axis.T
+    h[:3, 1] = y_axis.T
+    h[:3, 2] = z_axis.T
+    h[:3, 3] = tip_point.T
+    # is this correct???
+
+    return h
 
 def home():
     measured_zero = [-0.04625704, -0.45930759,  0.09208055, -0.05188621,  0.09883064,  0.40833193, -0.053688  ] #arbitrary joints values for an xyz origin
@@ -325,7 +350,7 @@ elif argument=="calibrate":
     p1_b = np.mean(pos1_base, axis=0)
     print(f"single pt: {p1_t}")
 
-    print(saber_frame(p1_t, p1_b))
+    print(saber_frame(p1_t, p1_b, robot.joint_values, kinematic_parameters))
 
 
     # R2 = np.array([[0, 1, 0], [-1, 0, 0], [0, 0, 1]])
