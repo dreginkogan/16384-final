@@ -271,6 +271,9 @@ elif argument=="grasp":
 
     # ends3 = detector.query("red")
     # print(ends3)
+elif argument == "release":
+    robot.grip(1)
+
 elif argument=="vizplane":
     detector = LightsaberDetector()
     robot.register_visualizer(detector)
