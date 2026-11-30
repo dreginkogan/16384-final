@@ -325,7 +325,7 @@ elif argument=="calibrate":
     p1_b = np.mean(pos1_base, axis=0)
     print(f"single pt: {p1_t}")
 
-    print(saber_frame)
+    print(saber_frame(p1_t, p1_b))
 
 
     # R2 = np.array([[0, 1, 0], [-1, 0, 0], [0, 0, 1]])
