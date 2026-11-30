@@ -102,7 +102,7 @@ def pseudo_inverse(jacobian):
     # return jacobian.T @ np.linalg.inv(jacobian @ jacobian.T)
     return np.linalg.pinv(jacobian)
 
-def move_between_points(diff, rot_diff, kinematic_parameters, steps=5, speed=0.4, absRot = False):
+def move_between_points(diff, rot_diff, kinematic_parameters, steps=10, speed=0.6, absRot = False):
 
     diff = np.asarray(diff, dtype=float)
     initT = transform(kinematic_parameters(robot.joint_values))[-1]
@@ -128,6 +128,7 @@ def move_between_points(diff, rot_diff, kinematic_parameters, steps=5, speed=0.4
         robot.set_joint_targets(q, speed=speed, wait=False) if i<steps else robot.set_joint_targets(q, speed=speed, wait=True)
 
 def inv_kin(p_target, r_target, kin_params, q0, iters = 10000, p_tolerance=0.02, r_tolerance=0.01, rot_weight=100):
+    # still doesnt account for joint limits
 
     q = np.array(q0, dtype=float)
     r_target = Rotation.from_matrix(r_target) # turning into a Rotation object
@@ -171,6 +172,12 @@ def detect(detector, color):
     base_points = base_points[~np.isnan(base_points).any(axis=1)]
 
     return tip_points, base_points
+
+def saber_frame(tip_point, base_point):
+    
+    saber_point_diff = tip_point - base_point
+    distance = np.linalg.norm(saber_point_diff)
+    z_axis = saber_point_diff/distance
 
 def home():
     measured_zero = [-0.04625704, -0.45930759,  0.09208055, -0.05188621,  0.09883064,  0.40833193, -0.053688  ] #arbitrary joints values for an xyz origin
@@ -310,8 +317,10 @@ elif argument=="calibrate":
     R1 = np.array([[1, 0, 0], [0, -1, 0], [0, 0, -1]])
     move_between_points(np.array([300, 0, 200])-init_pos, Rotation.from_matrix(R1), kinematic_parameters, speed=0.3, absRot=True)
 
-    # for some reason doesn't wanna detect
-    pos1_tip, pos1_base = detect(detector, color)
+    pos1s_tip, pos1s_base = detect(detector, color)
+    p1_t = np.mean(pos1s_tip, axis=1)
+    print(p1_t)
+
 
     R2 = np.array([[0, 1, 0], [-1, 0, 0], [0, 0, 1]])
     move_between_points(np.array([250, -150, 0]), Rotation.from_matrix(R2), kinematic_parameters, speed=0.5)
