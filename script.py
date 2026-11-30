@@ -310,7 +310,7 @@ elif argument=="calibrate":
     R1 = np.array([[1, 0, 0], [0, -1, 0], [0, 0, -1]])
     move_between_points(np.array([300, 150, 200])-init_pos, Rotation.from_matrix(R1), kinematic_parameters, speed=0.5, absRot=True)
 
-    move_between_points(np.array([0, -150, 0])-init_pos, kinematic_parameters, speed=0.5)
+    move_between_points(np.array([0, -150, 0])-init_pos, Rotation.identity(), kinematic_parameters, speed=0.5)
     # for some reason doesn't wanna detect
     pos1_tip, pos1_base = detect(detector, color)
 
