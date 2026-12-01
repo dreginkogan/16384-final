@@ -3,3 +3,4 @@ libcapstone/
 *.pyc
 mathtest.ipynb
 planetest.py
+*.csv

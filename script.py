@@ -4,7 +4,7 @@ np.set_printoptions(suppress=True)
 from math import pi
 from math import sin as s
 from math import cos as c
-from scipy.spatial.transform import Rotation, Slerp # so i can get angles, i am not doing all that math
+from scipy.spatial.transform import Rotation, Slerp, RigidTransform # so i can get angles, i am not doing all that math
 import sys
 from libcapstone import LightsaberDetector
 from time import sleep
@@ -174,8 +174,14 @@ def detect(detector, color):
     # a bit easier to work in mm idk
     return tip_points*1000, base_points*1000
 
-def saber_frame(tip_point, base_point, q, kin_params):
+def transform_inv(trans):
+    tf = RigidTransform.from_matrix(trans)
+    return tf.inv().as_matrix() # using scipy bc i wanna do less tedious math
+
+def base_to_saber(tip_point, base_point, q, kin_params):
     # returns base to saber tip transform
+    # need to make another function that gives EE to tip transform
+    # maybe something to save data values to a csv?
 
     
     saber_point_diff = tip_point - base_point
@@ -205,7 +211,8 @@ def saber_frame(tip_point, base_point, q, kin_params):
     h[:3, 3] = tip_point.T
     # is this correct???
 
-    return h
+    return h # seems to return reasonable numbers and didnt throw shape mismatch errors
+    # i am going to assume this is correct, as the numbers the arm computer spat out when testing seemed to make sense
 
 def home():
     measured_zero = [-0.04625704, -0.45930759,  0.09208055, -0.05188621,  0.09883064,  0.40833193, -0.053688  ] #arbitrary joints values for an xyz origin
@@ -226,8 +233,9 @@ init_pos = get_position(robot.joint_values, kinematic_parameters)
 print(f"initial position = {init_pos}")
 
 
-
-if argument == "m1":
+if argument == "help":
+    print("hi")
+elif argument == "m1":
     # milestone 1
     move_between_points(np.array([100, 0, 0]), Rotation.identity(), kinematic_parameters, speed=0.3)
     print(np.round(get_position(robot.joint_values, kinematic_parameters)-init_pos))
@@ -350,7 +358,7 @@ elif argument=="calibrate":
     p1_b = np.mean(pos1_base, axis=0)
     print(f"single pt: {p1_t}")
 
-    print(saber_frame(p1_t, p1_b, robot.joint_values, kinematic_parameters))
+    print(base_to_saber(p1_t, p1_b, robot.joint_values, kinematic_parameters))
 
 
     # R2 = np.array([[0, 1, 0], [-1, 0, 0], [0, 0, 1]])
