@@ -230,7 +230,7 @@ robot.show()
 
 init_pos = get_position(robot.joint_values, kinematic_parameters)
 
-print(f"initial position = {init_pos}")
+# print(f"initial position = {init_pos}")
 
 
 if argument == "help":
@@ -356,9 +356,10 @@ elif argument=="calibrate":
     pos1_tip, pos1_base = detect(detector, color)
     p1_t = np.mean(pos1_tip, axis=0)
     p1_b = np.mean(pos1_base, axis=0)
-    print(f"single pt: {p1_t}")
 
-    print(base_to_saber(p1_t, p1_b, robot.joint_values, kinematic_parameters))
+    np.savetxt("pos1.csv", (p1_b, p1_t), delimiter=",")
+
+    # print(base_to_saber(p1_t, p1_b, robot.joint_values, kinematic_parameters))
 
 
     # R2 = np.array([[0, 1, 0], [-1, 0, 0], [0, 0, 1]])
