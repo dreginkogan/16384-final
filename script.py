@@ -350,8 +350,8 @@ elif argument=="calibrate":
 
     # home()
 
-    # R1 = np.array([[1, 0, 0], [0, -1, 0], [0, 0, -1]])
-    # move_between_points(np.array([300, 0, 200])-init_pos, Rotation.from_matrix(R1), kinematic_parameters, speed=0.3, absRot=True)
+    R1 = np.array([[1, 0, 0], [0, -1, 0], [0, 0, -1]])
+    move_between_points(np.array([300, 0, 200])-init_pos, Rotation.from_matrix(R1), kinematic_parameters, speed=0.3, absRot=True)
 
     pos1_tip, pos1_base = detect(detector, color)
     p1_t = np.mean(pos1_tip, axis=0)
