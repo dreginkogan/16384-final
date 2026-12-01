@@ -348,31 +348,28 @@ elif argument=="calibrate":
     robot.register_visualizer(detector)
     color = "green"
 
-    # home()
+    home()
 
-    # R1 = np.array([[1, 0, 0], [0, -1, 0], [0, 0, -1]])
-    # move_between_points(np.array([300, 0, 200])-init_pos, Rotation.from_matrix(R1), kinematic_parameters, speed=0.3, absRot=True)
+    R1 = np.array([[1, 0, 0], [0, -1, 0], [0, 0, -1]])
+    move_between_points(np.array([300, 0, 200])-init_pos, Rotation.from_matrix(R1), kinematic_parameters, speed=0.3, absRot=True)
 
     pos1_tip, pos1_base = detect(detector, color)
     p1_t = np.mean(pos1_tip, axis=0)
     p1_b = np.mean(pos1_base, axis=0)
 
-    np.savetxt("pos1.csv", (p1_b, p1_t), delimiter=",")
+    R2 = np.array([[0, 1, 0], [-1, 0, 0], [0, 0, 1]])
+    move_between_points(np.array([250, -150, 0]), Rotation.from_matrix(R2), kinematic_parameters, speed=0.5)
 
-    # print(base_to_saber(p1_t, p1_b, robot.joint_values, kinematic_parameters))
+    pos2_tip, pos2_base = detect(detector, color)
+    p2_t = np.mean(pos2_tip, axis=0)
+    p2_b = np.mean(pos2_base, axis=0)
 
+    R3 = np.array([[0, 0, 1], [0, -1, 0], [1, 0, 0]])
+    move_between_points(np.array([0, 0, -150]), Rotation.from_matrix(R3), kinematic_parameters, speed=0.5, absRot=True)
 
-    # R2 = np.array([[0, 1, 0], [-1, 0, 0], [0, 0, 1]])
-    # move_between_points(np.array([250, -150, 0]), Rotation.from_matrix(R2), kinematic_parameters, speed=0.5)
+    pos3_tip, pos3_base = detect(detector, color)
+    p3_t = np.mean(pos3_tip, axis=0)
+    p3_b = np.mean(pos3_base, axis=0)
 
-    # pos2_tip, pos2_base = detect(detector, color)
-
-    # R3 = np.array([[0, 0, 1], [0, -1, 0], [1, 0, 0]])
-    # move_between_points(np.array([0, 0, -150]), Rotation.from_matrix(R3), kinematic_parameters, speed=0.5, absRot=True)
-
-    # pos3_tip, pos3_base = detect(detector, color)
-
-    # print(pos1_tip)
-    # print(pos2_tip)
-    # print(pos3_tip)
+    np.savetxt("lightsaber_calibration_data.csv", (p1_b, p1_t, p2_b, p2_t, p3_b, p3_t), delimiter=",")
 
