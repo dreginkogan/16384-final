@@ -7,7 +7,7 @@ from math import cos as c
 from scipy.spatial.transform import Rotation, Slerp, RigidTransform # so i can get angles, i am not doing all that math
 import sys
 from libcapstone import LightsaberDetector
-from time import sleep
+import time
 import matplotlib.pyplot as plt
 
 
@@ -17,8 +17,7 @@ import matplotlib.pyplot as plt
 
 robot = Robot(visualize=True, open_browser=True)
 
-joints = robot.joint_values
-vels = robot.joint_velocities
+rate = 100 #hz
 
 # make sure to allow for saber
 kinematic_parameters = lambda q:  np.array([[0, 0, 267, q[0]],
@@ -81,19 +80,38 @@ def pseudo_inverse(jacobian):
     # return jacobian.T @ np.linalg.inv(jacobian @ jacobian.T)
     return np.linalg.pinv(jacobian)
 
-def move_to_coordinate(coord, rot_diff = Rotation.identity(), saber_transform=None, relative = False, steps = 10, speed = 0.6):
+def trapezoid(n_step, n_pad) -> float:
+    """
+    servo's velocity is influenced by the distance between different positions,
+    this function returns the necessary setpoints to achieve a velocity acceleration profile
+
+    arguments:
+        n_step: normalized step, ranges from (0, 1]
+        n_pad: the padding in which the arm accelerates,
+    """
+
+    # need to make it so i can give it a desired accel/decel velocity
+
+    v = 1/(1-n_pad)
+
+    if n_step<n_pad:
+        return 0.5 * v * n_step * n_step / n_pad
+    if n_step>1-n_pad:
+        return 1-0.5*v*(1-n_step)**2 / n_pad
+    return v * (n_step - n_pad/2)
+
+def move_to_coordinate(coord, rot_diff = Rotation.identity(), saber_transform=None, 
+                       relative = False, speed = 50):
     '''
     Moves to a coordinate in a straight line in regards to the base frame.
 
     Parameters
-    coord: a type (x,y,z) coordinate
-
-    Optional
-    rot_diff: how much to rotate around z (default=Rotation.identity(), no change)
-    saber_transform: if a 4x4 transform is provided, the part being moved is the lightsaber tip
-    relative: is the cartesian move in absolute or relative coordinated (default = False)
-    steps: how many "steps" does the arm take to reach a point (default = 10
-    speed: how fast idk (default = 0.6)
+        coord: a tuple (x,y,z) coordinate
+        rot_diff: how much to rotate around z (default=Rotation.identity(), no change)
+        saber_transform: if a 4x4 transform is provided, the part being moved is the lightsaber tip
+        relative: is the cartesian move in absolute or relative coordinated (default = False)
+        steps: how many "steps" does the arm take to reach a point (default = 10
+        speed: speed of arm in mm/s (default = 50)
     '''
 
     # need a parameter for speed in mm/s ?
@@ -102,66 +120,37 @@ def move_to_coordinate(coord, rot_diff = Rotation.identity(), saber_transform=No
     transform = return_transforms(robot.joint_values, saber_transform)[-1]
 
     init_pos = transform[:3, 3] #xyz
-
-    if relative:
-        end_pos = init_pos + coord # need to make sure shapes match
-    else:
-        end_pos = coord
-
-    pos_diff = end_pos - init_pos
+    end_pos = init_pos + coord if relative else coord
 
     init_rot = Rotation.from_matrix(transform[:3, :3])
-    end_rot = init_rot * rot_diff
+    slerp = Slerp([0, 1], Rotation.concatenate([init_rot, init_rot*rot_diff])) #not really sure what this is doing, but it is working
 
-    slerp = Slerp([0, 1], Rotation.concatenate([init_rot, end_rot])) #not really sure what this is doing, but it is working
+    duration = max(np.linalg.norm(end_pos - init_pos)/speed, 1) # has to take at least a second to move for safety
+    steps = int(duration*rate) # the number of steps that the arm will take to get to the point
 
+    # compute the inverse kinematics first, so motion is smoother
     joint_values = np.zeros((steps+1, 7))
-    joint_values[0, :] = robot.joint_values
-
-    # what is the slow part of this?
+    joint_values[0] = robot.joint_values
     print("solving inverse kinematics...")
     for i in range(1, steps+1):
-        stepEndPos = init_pos + (pos_diff/steps)*(i)
-        q = inv_kin(stepEndPos, slerp(i/steps).as_matrix(), robot.joint_values, saber_transform) # this im guessing
-        # print(f"({i}/{steps})")
-        joint_values[i, :] = q
+        step_size = trapezoid(i/steps, 0.1)
+        joint_values[i, :] = inv_kin(init_pos + step_size*(end_pos-init_pos), slerp(step_size).as_matrix(), joint_values[i-1, :], saber_transform)
+    
+    robot.servo_joints(joint_values[0])
+    period = 1/rate
 
-    # v does not seem to make it stop jerking
-    # robot.servo_joints(robot.joint_values, [0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001])
+    t0 = time.monotonic() # starts clock to measure delay to know how long to sleep
 
-    print_current_position()
-    # robot.set_joint_targets(joint_values[0], speed=speed/2, wait=True)
-
-    # i am struggling to make the linear motion smooth, and trapezoidal
     for j in range(1, steps+1):
-        # when i calculate speed like this, it goes to 472 instead of 500 for some reason
-        speed = (joint_values[j]-joint_values[j-1])/1000
+        robot.servo_joints(joint_values[j])
+        delay = t0 + j*period - time.monotonic() # issue was that i was using i instead of j
+        if delay>0:
+            time.sleep(delay)
+        else:
+            print("huh")
 
-        # if j<0.1*steps:
-        #     speed *= j/(0.1*steps)
-        # elif j>0.9*steps:
-        #     speed *= (steps-j)/(0.1*steps)
-
-        print_current_position()
-
-        robot.servo_joints(joint_values[j], speed) # not sure how to use this
-        # it just stops at 470 instead of 500 if i give it a speed
-        sleep(0.01)
-        # robot.set_joint_targets(joint_values[j], speed=1, wait=True)
-
-
-    print_current_position()
-
-        # robot.set_joint_targets(joint_values[j], speed=speed, wait=False)
-
-    # robot.set_joint_targets(joint_values[-1], speed=speed/2, wait=True)
-    # print_current_position()
-    # would the motion be faster if i save everything to a numpy array first and then iterate through?
-    # bc maybe the jerking is bc of the time it is taking to compute?
-
-def inv_kin(pos_target, rot_target, q, saber_transform = None, iters = 10000, p_tolerance=2, r_tolerance=0.05, rot_weight=100):
+def inv_kin(pos_target, rot_target, q, saber_transform = None, iters = 10000, p_tolerance=0.05, r_tolerance=0.001, rot_weight=100):
     # still doesnt account for joint limits
-
     # just does end effector. need to account for saber too
 
     q = np.array(q, dtype=float)
@@ -169,7 +158,6 @@ def inv_kin(pos_target, rot_target, q, saber_transform = None, iters = 10000, p_
 
     for k in range(iters):
         endeff_transform = return_transforms(q, saber_transform)[-1]
-
 
         p_error = pos_target - endeff_transform[:3, 3]
         r_error = (rot_target * Rotation.from_matrix(endeff_transform[:3, :3]).inv()).as_rotvec() # can't directly find difference by subtraction
@@ -181,11 +169,13 @@ def inv_kin(pos_target, rot_target, q, saber_transform = None, iters = 10000, p_
         error = np.concatenate([p_error, r_error*rot_weight]) # angles are in radians here, while dimensions are in mm -- rot weight makes rotations and transforms count more equally
         J[3:] *= rot_weight  
 
-        h = J.T @ error # negative gradient
-        Jh = J@h # Jacobnian @ negative gradient = 
-        alpha = alpha = (h @ h) / (Jh @ Jh + 1e-12) # got from online 
+        # h = J.T @ error # negative gradient
+        # Jh = J@h # Jacobnian @ negative gradient = 
+        # alpha = alpha = (h @ h) / (Jh @ Jh + 1e-12) # got from online 
 
-        q = q+alpha*h # angles update equation from slides
+        # q = q+alpha*h # angles update equation from slides
+
+        q = q + pseudo_inverse(J)@error
 
     return q
 
@@ -395,9 +385,9 @@ elif argument=="calibrate":
 elif argument == "mot":
     home()
 
-    # print_current_position()
-    move_to_coordinate((500, 0, 0), steps=100)
-    # print_current_position()
+    print_current_position()
+    move_to_coordinate((500, 0, 0))
+    print_current_position()
 
 
 robot.close()
