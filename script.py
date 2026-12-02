@@ -119,10 +119,11 @@ def move_to_coordinate(coord, rot_diff = Rotation.identity(), saber_transform=No
     joint_values[0, :] = robot.joint_values
 
     # what is the slow part of this?
+    print("solving inverse kinematics...")
     for i in range(1, steps+1):
         stepEndPos = init_pos + (pos_diff/steps)*(i)
         q = inv_kin(stepEndPos, slerp(i/steps).as_matrix(), robot.joint_values, saber_transform) # this im guessing
-        print(f"({i}/steps)")
+        # print(f"({i}/{steps})")
         joint_values[i, :] = q
 
     # v does not seem to make it stop jerking
@@ -133,14 +134,23 @@ def move_to_coordinate(coord, rot_diff = Rotation.identity(), saber_transform=No
 
     # i am struggling to make the linear motion smooth, and trapezoidal
     for j in range(1, steps+1):
-        # robot.set_joint_targets(j, speed=speed, wait=False)
-        # speed = (joint_values[j]-joint_values[j-1])/taam
-        robot.servo_joints(joint_values[j]) # not sure how to use this
+        # when i calculate speed like this, it goes to 472 instead of 500 for some reason
+        speed = (joint_values[j]-joint_values[j-1])/1000
+
+        # if j<0.1*steps:
+        #     speed *= j/(0.1*steps)
+        # elif j>0.9*steps:
+        #     speed *= (steps-j)/(0.1*steps)
+
+        print_current_position()
+
+        robot.servo_joints(joint_values[j], speed) # not sure how to use this
+        # it just stops at 470 instead of 500 if i give it a speed
         sleep(0.01)
         # robot.set_joint_targets(joint_values[j], speed=1, wait=True)
 
 
-        print_current_position()
+    print_current_position()
 
         # robot.set_joint_targets(joint_values[j], speed=speed, wait=False)
 
@@ -149,7 +159,7 @@ def move_to_coordinate(coord, rot_diff = Rotation.identity(), saber_transform=No
     # would the motion be faster if i save everything to a numpy array first and then iterate through?
     # bc maybe the jerking is bc of the time it is taking to compute?
 
-def inv_kin(pos_target, rot_target, q, saber_transform = None, iters = 10000, p_tolerance=0.02, r_tolerance=0.01, rot_weight=100):
+def inv_kin(pos_target, rot_target, q, saber_transform = None, iters = 10000, p_tolerance=2, r_tolerance=0.05, rot_weight=100):
     # still doesnt account for joint limits
 
     # just does end effector. need to account for saber too
