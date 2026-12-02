@@ -124,8 +124,8 @@ def move_to_coordinate(coord, rot_diff = Rotation.identity(), saber_transform=No
     # v does not seem to make it stop jerking
     robot.servo_joints(robot.joint_values)
     for j in joint_values:
-        robot.set_joint_targets(j, speed=speed, wait=False)
         robot.servo_joints(j, [0.01, 0.01, 0.01, 0.01, 0.01, 0.01, 0.01])
+        robot.set_joint_targets(j, speed=speed, wait=False)
         # robot.servo_joints(q) # not sure how to use this
         # robot.set_joint_targets(j, speed=speed, wait=False) if i<steps else robot.set_joint_targets(q, speed=speed, wait=True)
 
