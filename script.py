@@ -95,6 +95,8 @@ def move_to_coordinate(coord, rot_diff = Rotation.identity(), saber_transform=No
     steps: how many "steps" does the arm take to reach a point (default = 10
     speed: how fast idk (default = 0.6)
     '''
+
+    # need a parameter for speed in mm/s ?
     coord = np.asarray(coord, dtype=float).T # shape stuff
 
     transform = return_transforms(robot.joint_values, saber_transform)[-1]
@@ -113,28 +115,37 @@ def move_to_coordinate(coord, rot_diff = Rotation.identity(), saber_transform=No
 
     slerp = Slerp([0, 1], Rotation.concatenate([init_rot, end_rot])) #not really sure what this is doing, but it is working
 
-    joint_values = np.zeros((steps, 7))
-    
+    joint_values = np.zeros((steps+1, 7))
+    joint_values[0, :] = robot.joint_values
+
+    # what is the slow part of this?
     for i in range(1, steps+1):
         stepEndPos = init_pos + (pos_diff/steps)*(i)
-        q = inv_kin(stepEndPos, slerp(i/steps).as_matrix(), robot.joint_values, saber_transform)
-        joint_values[i-1, :] = q
+        q = inv_kin(stepEndPos, slerp(i/steps).as_matrix(), robot.joint_values, saber_transform) # this im guessing
+        print(f"({i}/steps)")
+        joint_values[i, :] = q
 
     # v does not seem to make it stop jerking
     # robot.servo_joints(robot.joint_values, [0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001])
-    print("test")
 
     print_current_position()
-    robot.set_joint_targets(joint_values[0], speed=speed/2, wait=True)
+    # robot.set_joint_targets(joint_values[0], speed=speed/2, wait=True)
 
-    for j in range(1, steps):
+    # i am struggling to make the linear motion smooth, and trapezoidal
+    for j in range(1, steps+1):
         # robot.set_joint_targets(j, speed=speed, wait=False)
-        # robot.servo_joints(q) # not sure how to use this
-        print_current_position()
-        robot.set_joint_targets(joint_values[j], speed=speed, wait=False)
+        # speed = (joint_values[j]-joint_values[j-1])/taam
+        robot.servo_joints(joint_values[j]) # not sure how to use this
+        sleep(0.01)
+        # robot.set_joint_targets(joint_values[j], speed=1, wait=True)
 
-    robot.set_joint_targets(joint_values[-1], speed=speed/2, wait=False)
-    print_current_position()
+
+        print_current_position()
+
+        # robot.set_joint_targets(joint_values[j], speed=speed, wait=False)
+
+    # robot.set_joint_targets(joint_values[-1], speed=speed/2, wait=True)
+    # print_current_position()
     # would the motion be faster if i save everything to a numpy array first and then iterate through?
     # bc maybe the jerking is bc of the time it is taking to compute?
 
@@ -375,7 +386,7 @@ elif argument == "mot":
     home()
 
     # print_current_position()
-    move_to_coordinate((500, 0, 0), steps = 10, speed=0.6)
+    move_to_coordinate((500, 0, 0), steps=100)
     # print_current_position()
 
 
