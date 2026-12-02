@@ -111,12 +111,19 @@ def move_to_coordinate(coord, rot_diff = Rotation.identity(), saber_transform=No
     init_rot = Rotation.from_matrix(transform[:3, :3])
     end_rot = init_rot * rot_diff
 
-    slerp = Slerp([0, 1], Rotation.concatenate([init_rot, end_rot])) #not really sure what this is doing, but it is workingg
+    slerp = Slerp([0, 1], Rotation.concatenate([init_rot, end_rot])) #not really sure what this is doing, but it is working
+
+    joint_values = np.zeros((steps, 7))
     
     for i in range(1, steps+1):
         stepEndPos = init_pos + (pos_diff/steps)*(i)
         q = inv_kin(stepEndPos, slerp(i/steps).as_matrix(), robot.joint_values, saber_transform)
-        robot.set_joint_targets(q, speed=speed, wait=False) if i<steps else robot.set_joint_targets(q, speed=speed, wait=True)
+        joint_values[i-1, :] = q
+
+
+    for j in joint_values:
+        robot.set_joint_targets(j, speed=speed, wait=True)
+        #robot.set_joint_targets(j, speed=speed, wait=False) if i<steps else robot.set_joint_targets(q, speed=speed, wait=True)
 
     # would the motion be faster if i save everything to a numpy array first and then iterate through?
     # bc maybe the jerking is bc of the time it is taking to compute?
