@@ -375,7 +375,7 @@ elif argument == "mot":
     home()
 
     # print_current_position()
-    move_to_coordinate((500, 0, 0), steps = 100, speed=0.6)
+    move_to_coordinate((500, 0, 0), steps = 10, speed=0.6)
     # print_current_position()
 
 
