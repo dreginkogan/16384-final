@@ -131,9 +131,9 @@ def move_to_coordinate(coord, rot_diff = Rotation.identity(), saber_transform=No
         # robot.set_joint_targets(j, speed=speed, wait=False)
         # robot.servo_joints(q) # not sure how to use this
         print_current_position()
-        robot.set_joint_targets(joint_values[j], speed=speed, wait=True)
+        robot.set_joint_targets(joint_values[j], speed=speed, wait=False)
 
-    robot.set_joint_targets(joint_values[-1], speed=speed/2, wait=True)
+    robot.set_joint_targets(joint_values[-1], speed=speed/2, wait=False)
     print_current_position()
     # would the motion be faster if i save everything to a numpy array first and then iterate through?
     # bc maybe the jerking is bc of the time it is taking to compute?
