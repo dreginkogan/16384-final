@@ -122,7 +122,7 @@ def move_to_coordinate(coord, rot_diff = Rotation.identity(), saber_transform=No
 
 
     for j in joint_values:
-        robot.set_joint_targets(j, speed=speed, wait=True)
+        robot.set_joint_targets(j, speed=speed, wait=False)
         #robot.set_joint_targets(j, speed=speed, wait=False) if i<steps else robot.set_joint_targets(q, speed=speed, wait=True)
 
     # would the motion be faster if i save everything to a numpy array first and then iterate through?
