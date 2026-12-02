@@ -118,18 +118,23 @@ def move_to_coordinate(coord, rot_diff = Rotation.identity(), saber_transform=No
     for i in range(1, steps+1):
         stepEndPos = init_pos + (pos_diff/steps)*(i)
         q = inv_kin(stepEndPos, slerp(i/steps).as_matrix(), robot.joint_values, saber_transform)
-        # robot.servo_joints(q) # not sure how to use this
         joint_values[i-1, :] = q
 
     # v does not seem to make it stop jerking
-    robot.servo_joints(robot.joint_values, [0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001])
+    # robot.servo_joints(robot.joint_values, [0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001])
     print("test")
-    for j in joint_values:
-        robot.servo_joints(j, [0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001])
+
+    print_current_position()
+    robot.set_joint_targets(joint_values[0], speed=speed/2, wait=True)
+
+    for j in range(1, steps-1):
         # robot.set_joint_targets(j, speed=speed, wait=False)
         # robot.servo_joints(q) # not sure how to use this
-        # robot.set_joint_targets(j, speed=speed, wait=False) if i<steps else robot.set_joint_targets(q, speed=speed, wait=True)
+        print_current_position()
+        robot.set_joint_targets(joint_values[j], speed=speed, wait=True)
 
+    robot.set_joint_targets(joint_values[-1], speed=speed/2, wait=True)
+    print_current_position()
     # would the motion be faster if i save everything to a numpy array first and then iterate through?
     # bc maybe the jerking is bc of the time it is taking to compute?
 
@@ -369,9 +374,9 @@ elif argument=="calibrate":
 elif argument == "mot":
     home()
 
-    print_current_position()
+    # print_current_position()
     move_to_coordinate((500, 0, 0), steps = 10, speed=0.2)
-    print_current_position()
+    # print_current_position()
 
 
 robot.close()
