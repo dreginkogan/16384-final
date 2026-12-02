@@ -125,7 +125,7 @@ def move_to_coordinate(coord, rot_diff = Rotation.identity(), saber_transform=No
     robot.servo_joints(robot.joint_values, [0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001])
     print("test")
     for j in joint_values:
-        robot.servo_joints(j, [0.01, 0.01, 0.01, 0.01, 0.01, 0.01, 0.01])
+        robot.servo_joints(j, [0.001, 0.001, 0.001, 0.001, 0.001, 0.001, 0.001])
         # robot.set_joint_targets(j, speed=speed, wait=False)
         # robot.servo_joints(q) # not sure how to use this
         # robot.set_joint_targets(j, speed=speed, wait=False) if i<steps else robot.set_joint_targets(q, speed=speed, wait=True)
