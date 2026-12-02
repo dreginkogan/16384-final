@@ -127,7 +127,7 @@ def move_to_coordinate(coord, rot_diff = Rotation.identity(), saber_transform=No
     print_current_position()
     robot.set_joint_targets(joint_values[0], speed=speed/2, wait=True)
 
-    for j in range(1, steps-1):
+    for j in range(1, steps):
         # robot.set_joint_targets(j, speed=speed, wait=False)
         # robot.servo_joints(q) # not sure how to use this
         print_current_position()
