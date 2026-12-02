@@ -19,10 +19,8 @@ robot = Robot(visualize=True, open_browser=True)
 
 joints = robot.joint_values
 vels = robot.joint_velocities
-# print(joints)
-# print()
 
-# from the capstone pdf
+# make sure to allow for saber
 kinematic_parameters = lambda q:  np.array([[0, 0, 267, q[0]],
                                             [0, -pi/2, 0, q[1]],
                                             [0, pi/2, 293, q[2]],
@@ -31,20 +29,23 @@ kinematic_parameters = lambda q:  np.array([[0, 0, 267, q[0]],
                                             [0, pi/2, 0, q[5]],
                                             [76, -pi/2, 269, q[6]]])
 
-def transform(kin_params):
+def return_transforms(q, saber_transform = None):
     '''returns transformation matrices for each joint'''
-    transforms = np.zeros((kin_params.shape[0], 4, 4))
+    transforms = np.zeros((kinematic_parameters(q).shape[0], 4, 4))
 
-    transforms[0, :, :] = denavit_hartenberg(kin_params[0, :])
+    transforms[0,:,:] = denavit_hartenberg(kinematic_parameters(q)[0, :])
 
-    for i in range(1, kin_params.shape[0]):
-        transforms[i, :, :] = transforms[i-1, :, :] @ denavit_hartenberg(kin_params[i, :])
+    for i in range(1, kinematic_parameters.shape[0]):
+        transforms[i, :, :] = transforms[i-1, :, :] @ denavit_hartenberg(kinematic_parameters(q)[i, :])
 
-    return transforms
+    if saber_transform is not None:
+        return transforms @ saber_transform 
+    else:
+        return transforms
 
-def denavit_hartenberg(params):
+def denavit_hartenberg(joint_parameters):
     '''returns the transform'''
-    a, alpha, d, theta = params
+    a, alpha, d, theta = joint_parameters
 
     x_arr = np.array([[1, 0,        0,         a],
                       [0, c(alpha), -s(alpha), 0],
@@ -58,92 +59,91 @@ def denavit_hartenberg(params):
 
     return x_arr @ z_arr
 
-def test_forward_kinematics(kin_params):
-    '''goes through the test cases on the assignment pdf'''
-    test_cases = np.array([[0, 0, 0, 0, 0, 0, 0],
-                           [0, 0.5, 0, 1.2, 0, 0.7, 0],
-                           [0.5, -0.5, 0.3, 1.0, -0.4, 0.8, 0.2],
-                           [-0.8, 0.6, 1.0, 1.5, 0.5, 1.0, -1.2]])
-    
-    print()
-    print("==== TESTING GRIPPER TRANSFORMS ====")
-    for i in range(test_cases.shape[0]):
-        print()
-        print(f"= CONFIGURATION {i} =")
-        print()
-        print("Joint Angles:")
-        print(test_cases[i])
-        print()
-        print("Expected Gripper Transform:")
-        trans = transform(kin_params(test_cases[i]))[-1]
-        print(trans.round(2))
-
-    print()
-
-def return_jacobian(kin_params, q):
+def return_jacobian(q, saber_transform=None):
     '''676767676767'''
-    T = transform(kin_params(q))
-    p_end = T[-1, :3, 3] # xyz position of the gripper
+    T = return_transforms(q, saber_transform)
+    p_end = T[-1, :3, 3] # xyz position of the gripper/saber tip
 
-    J = np.zeros((6, 7))
-    for i in range(7):
+    J = np.zeros((6, T.shape[0])) # second dim should be 7 if no saber transform is provided, otherwise 8
+
+    for i in range(T.shape[0]):
         z_axis = T[i, :3, 2] # z axis vector column
         origin = T[i, :3, 3] # xyz position
         J[:3, i] = np.cross(z_axis, p_end - origin) # linear velocity = z^0_{i-1} x (o_n - o_{i-1})
         J[3:, i] = z_axis # angular velocity = z^0_{i-1}
     return J
 
-def get_position(q, kin_params):
-    '''prints xyz location from transform'''
-    return transform(kin_params(q))[-1, :3, 3]
+# def get_position(q, kin_params):
+#     '''prints xyz location from transform'''
+#     return transform(kin_params(q))[-1, :3, 3]
 
 def pseudo_inverse(jacobian):
     """return left pseudoinverse"""
     # return jacobian.T @ np.linalg.inv(jacobian @ jacobian.T)
     return np.linalg.pinv(jacobian)
 
-def move_between_points(diff, rot_diff, kinematic_parameters, steps=10, speed=0.6, absRot = False):
+def move_to_coordinate(coord, rot_diff = Rotation.identity(), saber_transform=None, relative = False, steps = 10, speed = 0.6):
+    '''
+    Moves to a coordinate in a straight line in regards to the base frame.
 
-    diff = np.asarray(diff, dtype=float)
-    initT = transform(kinematic_parameters(robot.joint_values))[-1]
+    Parameters
+    coord: a type (x,y,z) coordinate
 
-    startPos = initT[:3, 3]
-    startRot = Rotation.from_matrix(initT[:3, :3])
+    Optional
+    rot_diff: how much to rotate around z (default=Rotation.identity(), no change)
+    saber_transform: if a 4x4 transform is provided, the part being moved is the lightsaber tip
+    relative: is the cartesian move in absolute or relative coordinated (default = False)
+    steps: how many "steps" does the arm take to reach a point (default = 10
+    speed: how fast idk (default = 0.6)
+    '''
+    coord = np.asarray(coord, dtype=float)
 
-    if absRot:
-        rotGoal = rot_diff
+    transform = return_transforms(robot.joint_values, saber_transform)
+
+    init_pos = transform[:3, 3] #xyz
+
+    if relative:
+        end_pos = init_pos + coord # need to make sure shapes match
     else:
-        rotGoal = startRot * rot_diff
+        end_pos = coord
 
-    slerp = Slerp([0, 1], Rotation.concatenate([startRot, rotGoal])) #not really sure what this is doing, but it is workingg
+    pos_diff = end_pos - init_pos
 
+    init_rot = Rotation.from_matrix(transform[:3, :3])
+    end_rot = init_rot * rot_diff
+
+    slerp = Slerp([0, 1], Rotation.concatenate([init_rot, end_rot])) #not really sure what this is doing, but it is workingg
+    
     for i in range(1, steps+1):
-        stepEndPos = startPos + (diff/steps)*(i)
-        # stepEndRot = startRot + (rot_diff/steps)*(i)
-
-        # robot.set_joint_targets(robot.joint_values+joint_vels, speed, wait=True)
-
-
+        stepEndPos = init_pos + (pos_diff/steps)*(i)
         q = inv_kin(stepEndPos, slerp(i/steps).as_matrix(), kinematic_parameters, robot.joint_values)
         robot.set_joint_targets(q, speed=speed, wait=False) if i<steps else robot.set_joint_targets(q, speed=speed, wait=True)
 
-def inv_kin(p_target, r_target, kin_params, q0, iters = 10000, p_tolerance=0.02, r_tolerance=0.01, rot_weight=100):
+    # would the motion be faster if i save everything to a numpy array first and then iterate through?
+    # bc maybe the jerking is bc of the time it is taking to compute?
+
+
+    
+
+def inv_kin(pos_target, rot_target, q, saber_transform = None, iters = 10000, p_tolerance=0.02, r_tolerance=0.01, rot_weight=100):
     # still doesnt account for joint limits
 
-    q = np.array(q0, dtype=float)
-    r_target = Rotation.from_matrix(r_target) # turning into a Rotation object
+    # just does end effector. need to account for saber too
+
+    q = np.array(q, dtype=float)
+    rot_target = Rotation.from_matrix(rot_target) # turning into a Rotation object
 
     for k in range(iters):
-        endeff_transform = transform(kin_params(q))[-1]
+        endeff_transform = return_transforms(q, saber_transform)[-1]
 
 
-        p_error = p_target - endeff_transform[:3, 3]
-        r_error = (r_target * Rotation.from_matrix(endeff_transform[:3, :3]).inv()).as_rotvec() # can't directly find difference by subtraction
+        p_error = pos_target - endeff_transform[:3, 3]
+        r_error = (rot_target * Rotation.from_matrix(endeff_transform[:3, :3]).inv()).as_rotvec() # can't directly find difference by subtraction
 
         if np.linalg.norm(p_error) < p_tolerance and np.linalg.norm(r_error) < r_tolerance: # if within the tolerances, return, otherwise continue iterating
             return q
 
-        J = return_jacobian(kin_params, q)
+        J = return_jacobian(q, saber_transform)
         error = np.concatenate([p_error, r_error*rot_weight]) # angles are in radians here, while dimensions are in mm -- rot weight makes rotations and transforms count more equally
         J[3:] *= rot_weight  
 
@@ -179,23 +179,10 @@ def transform_inv(trans):
     return tf.inv().as_matrix() # using scipy bc i wanna do less tedious math
 
 def base_to_saber(tip_point, base_point, q, kin_params):
-    # returns base to saber tip transform
-    # need to make another function that gives EE to tip transform
-    # maybe something to save data values to a csv?
 
-    
     saber_point_diff = tip_point - base_point
     distance = np.linalg.norm(saber_point_diff)
     z_axis = saber_point_diff/distance
-
-    # # how to find transform between points axes? slerp????
-
-    # endeff_transform = transform(kin_params(q))[-1, :, :]
-
-    # z - along the line connecting two points
-    # y is the same as y on the endeff
-    # can get x from cross product
-
 
     y_axis = transform(kin_params(q))[-1, :3, 2]
     x_axis = np.cross(y_axis, z_axis) # order from right hand rule
@@ -203,16 +190,12 @@ def base_to_saber(tip_point, base_point, q, kin_params):
 
     h = np.eye(4)
 
-    # ughghghghghg
-
     h[:3, 0] = x_axis.T
     h[:3, 1] = y_axis.T
     h[:3, 2] = z_axis.T
     h[:3, 3] = tip_point.T
-    # is this correct???
 
-    return h # seems to return reasonable numbers and didnt throw shape mismatch errors
-    # i am going to assume this is correct, as the numbers the arm computer spat out when testing seemed to make sense
+    return h # i am going to assume this is correct, as the numbers the arm computer spat out when testing seemed to make sense
 
 def home():
     measured_zero = [-0.04625704, -0.45930759,  0.09208055, -0.05188621,  0.09883064,  0.40833193, -0.053688  ] #arbitrary joints values for an xyz origin
@@ -228,7 +211,7 @@ argument = arguments[0]
 
 robot.show()
 
-init_pos = get_position(robot.joint_values, kinematic_parameters)
+# init_pos = get_position(robot.joint_values, kinematic_parameters)
 
 # print(f"initial position = {init_pos}")
 
@@ -344,11 +327,13 @@ elif argument=="vizplane":
     detector.draw_plane(plane, center=com)
 
 elif argument=="calibrate":
+    home() # there is a weird issue with homing for some reason
+
+    # move_between_points does not go to absolute locations, it
+
     detector = LightsaberDetector()
     robot.register_visualizer(detector)
     color = "green"
-
-    home()
 
     R1 = np.array([[1, 0, 0], [0, -1, 0], [0, 0, -1]])
     move_between_points(np.array([300, 0, 200])-init_pos, Rotation.from_matrix(R1), kinematic_parameters, speed=0.3, absRot=True)
@@ -373,3 +358,8 @@ elif argument=="calibrate":
 
     np.savetxt("lightsaber_calibration_data.csv", (p1_b, p1_t, p2_b, p2_t, p3_b, p3_t), delimiter=",")
 
+elif argument == "mot":
+    home()
+
+
+    move_to_coordinate((500, 0, 0))
