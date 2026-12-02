@@ -35,7 +35,7 @@ def return_transforms(q, saber_transform = None):
 
     transforms[0,:,:] = denavit_hartenberg(kinematic_parameters(q)[0, :])
 
-    for i in range(1, kinematic_parameters.shape[0]):
+    for i in range(1, kinematic_parameters(q).shape[0]):
         transforms[i, :, :] = transforms[i-1, :, :] @ denavit_hartenberg(kinematic_parameters(q)[i, :])
 
     if saber_transform is not None:
@@ -73,9 +73,8 @@ def return_jacobian(q, saber_transform=None):
         J[3:, i] = z_axis # angular velocity = z^0_{i-1}
     return J
 
-# def get_position(q, kin_params):
-#     '''prints xyz location from transform'''
-#     return transform(kin_params(q))[-1, :3, 3]
+def print_current_position():
+    print(return_transforms(robot.joint_values)[-1, :3, 3])
 
 def pseudo_inverse(jacobian):
     """return left pseudoinverse"""
@@ -96,9 +95,9 @@ def move_to_coordinate(coord, rot_diff = Rotation.identity(), saber_transform=No
     steps: how many "steps" does the arm take to reach a point (default = 10
     speed: how fast idk (default = 0.6)
     '''
-    coord = np.asarray(coord, dtype=float)
+    coord = np.asarray(coord, dtype=float).T # shape stuff
 
-    transform = return_transforms(robot.joint_values, saber_transform)
+    transform = return_transforms(robot.joint_values, saber_transform)[-1]
 
     init_pos = transform[:3, 3] #xyz
 
@@ -116,7 +115,7 @@ def move_to_coordinate(coord, rot_diff = Rotation.identity(), saber_transform=No
     
     for i in range(1, steps+1):
         stepEndPos = init_pos + (pos_diff/steps)*(i)
-        q = inv_kin(stepEndPos, slerp(i/steps).as_matrix(), kinematic_parameters, robot.joint_values)
+        q = inv_kin(stepEndPos, slerp(i/steps).as_matrix(), robot.joint_values, saber_transform)
         robot.set_joint_targets(q, speed=speed, wait=False) if i<steps else robot.set_joint_targets(q, speed=speed, wait=True)
 
     # would the motion be faster if i save everything to a numpy array first and then iterate through?
@@ -361,5 +360,6 @@ elif argument=="calibrate":
 elif argument == "mot":
     home()
 
-
+    print_current_position()
     move_to_coordinate((500, 0, 0))
+    print_current_position()
