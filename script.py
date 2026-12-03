@@ -542,7 +542,7 @@ elif argument == "thing":
     # # randomly find a point after some x distance on the plane, and then a second one 300 mm away, then do slerp sideways
     # then do a slerp motion
     vel = move_to_coordinate((300,0,100))
-    vel = move_to_coordinate((300,200,100))
+    vel = np.append(vel, move_to_coordinate((300,200,100)))
 
     time = np.arange(0, vel.size) * 1/rate
 
