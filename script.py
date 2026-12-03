@@ -360,7 +360,7 @@ elif argument=="vizplane":
     points = np.zeros((100, 2, 3))
 
     for i in range(1, 101):
-        reading = detector.query(color)
+        reading = detector.query("red")
         points[i-1] = reading
         time.sleep(2/100)
 
