@@ -28,9 +28,6 @@ kinematic_parameters = lambda q:  np.array([[0, 0, 267, q[0]],
                                             [0, pi/2, 0, q[5]],
                                             [76, -pi/2, 269, q[6]]])
 
-saber_transform = None
-
-
 def return_transforms(q, saber_transform = None):
     '''returns transformation matrices for each joint'''
     transforms = np.zeros((kinematic_parameters(q).shape[0], 4, 4))
@@ -231,7 +228,18 @@ def home():
     # move_to_coordinate((200, 0, 0), rot_diff=Rotation.from_matrix(R1))
     robot.set_joint_targets(np.zeros(7))
 
-arguments = sys.argv[1:] # got this online -- makes running commands and doing certain tasks easier
+def return_endeff_to_saber(q, saber_transform):
+    return transform_inv(kinematic_parameters(q)[-1])@saber_transform
+
+def move_in_saber_space(saber_transform, rel_coord, rel_rot=Rotation.identity()):
+    q0 = robot.joint_values
+    sp0 = return_endeff_to_saber(q0, saber_transform) #initial saber position
+    print(np.round(sp0))
+
+
+
+
+arguments = sys.argv[1:] 
 
 if len(arguments) != 1:
     print("ERROR: provide an argument for a specific task for the arm to do")
