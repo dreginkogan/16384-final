@@ -357,23 +357,18 @@ elif argument=="vizplane":
     color = "green"
 
     home()
-
-    move_to_coordinate
-
-    move_between_points(np.array([300, 0, 0])-init_pos, Rotation.from_matrix(R1), kinematic_parameters, speed=0.5, absRot=True)
-
     points = np.zeros((100, 2, 3))
-    # print(points[1])
+
     for i in range(1, 101):
-        reading = detector.query("red")
+        reading = detector.query(color)
         points[i-1] = reading
-        sleep(2/100)
+        time.sleep(2/100)
 
     # vstack both base and tip points
     points = np.vstack((points[:, 0, :], points[:, 1, :]))
 
     # need to remove nan values actually
-    points = points[~np.isnan(points).any(axis=1)]
+    points = points[~np.isnan(points).any(axis=1)] * 1000 # making it mm
 
     # find centroid of all the points
     com = np.sum(points, axis=0)/len(points)
@@ -390,7 +385,7 @@ elif argument=="vizplane":
     # find eigenvector of smallest eigenvalue
     plane_v = vectors.T[np.argmin(la)]
 
-    print(com) # seems to be in meters?
+    print(com) 
     print(plane_v) # normal vector, has imaginary numbers for some reason
     
     d = np.dot(np.real(plane_v), com)
