@@ -202,13 +202,18 @@ def transform_inv(trans):
     tf = RigidTransform.from_matrix(trans)
     return tf.inv().as_matrix() # using scipy bc i wanna do less tedious math
 
-def base_to_saber(base_point, tip_point, q, kin_params):
+def gripper_to_saber(base_point, tip_point, q):
 
     saber_point_diff = tip_point - base_point
     distance = np.linalg.norm(saber_point_diff)
     z_axis = saber_point_diff/distance
 
-    y_axis = return_transforms(q)[-1, :3, 2]
+    gripper_transform = return_transforms(q)[-1]
+
+    y_axis = gripper_transform[:3, 1]
+    y_axis = y_axis - (y_axis@z_axis)*z_axis # removing noise to make them exactly perp
+    y_axis = y_axis/np.linalg.norm(y_axis)
+
     x_axis = np.cross(y_axis, z_axis) # order from right hand rule
 
     h = np.eye(4)
@@ -218,7 +223,8 @@ def base_to_saber(base_point, tip_point, q, kin_params):
     h[:3, 2] = z_axis.T
     h[:3, 3] = tip_point.T
 
-    return h # i am going to assume this is correct, as the numbers the arm computer spat out when testing seemed to make sense
+    # from the equation in the handout. T(base->ee)^-1 @ T(base->tip)
+    return transform_inv(gripper_transform)@h
 
 def home():
     # R1 = np.array([[1, 0, 0], [0, -1, 0], [0, 0, -1]])
@@ -228,34 +234,22 @@ def home():
 def return_endeff_to_saber(q, saber_transform):
     return transform_inv(return_transforms(q)[-1])@saber_transform
 
-def move_in_saber_space(saber_transform, rel_coord, rel_rot=None, speed=50):
-    q0 = robot.joint_values
-    beg_transform = return_transforms(q0)[-1]
-    r0 = beg_transform[:3,:3]
+def move_in_saber_space(saber_transform, rel_coord, rot=None, speed=50, relative_rot=False):
+    # rel rot is a Rotation instance
 
-
-
-
-    st0 = return_endeff_to_saber(q0, saber_transform) #initial saber transform
-
-    sp0 = st0[:3, 3] # initial position of the saber
-    sr0 = st0[:3, :3] # initial rotation
-
-    sp1 = sp0 + rel_coord # target position in saber space
-    sr1 = rel_rot if rel_rot is not None else sr0 # target 
+    gripper_transform = return_transforms(robot.joint_values)[-1]
+    st0 = gripper_transform @ saber_transform #initial saber transform in base frame
 
     strans = np.eye(4)
-    strans[:3, :3] = sr1
-    strans[:3, 3] = sp1
+    strans[:3, 3] = rel_coord
 
-    end_transform = saber_transform @ transform_inv(strans)
-    r1 = end_transform[:3,:3]
-    p1 = end_transform[:3, 3]
-    print(end_transform)
+    st1 = st0 @ strans
+    st1[:3, :3] = st0[:3, :3] if rot is None else rot.as_matrix()  # if given, goes to the absolute orientation
+    st1[:3, :3] = st0[:3, :3] @ rot.as_matrix() if relative_rot else st1[:3, :3]
 
-    move_to_coordinate(p1, Rotation.from_matrix(r1), speed=speed)
+    end_transform = st1 @ transform_inv(saber_transform)
 
-
+    move_to_coordinate(end_transform[:3, 3], Rotation.from_matrix(end_transform[:3, :3]), speed=speed)
 
 
 arguments = sys.argv[1:] 
@@ -401,8 +395,7 @@ elif argument=="calibrate":
     pos1_tip, pos1_base = detect(detector, color)
     p1_t = np.mean(pos1_tip, axis=0)
     p1_b = np.mean(pos1_base, axis=0)
-
-    saber_transform = base_to_saber(p1_b, p1_t, robot.joint_values, kinematic_parameters)
+    q1 = robot.joint_values
 
     R2 = np.array([[0, 1, 0], [1, 0, 0], [0, 0, -1]])
     # move_between_points(np.array([250, -150, 0]), Rotation.from_matrix(R2), kinematic_parameters, speed=0.5)
@@ -411,14 +404,29 @@ elif argument=="calibrate":
     pos2_tip, pos2_base = detect(detector, color)
     p2_t = np.mean(pos2_tip, axis=0)
     p2_b = np.mean(pos2_base, axis=0)
+    q2 = robot.joint_values
 
     R3 = np.array([[0, 0, 1], [0, -1, 0], [1, 0, 0]])
     # # # move_between_points(np.array([0, 0, -150]), Rotation.from_matrix(R3), kinematic_parameters, speed=0.5, absRot=True)
     move_to_coordinate((500, 0, 150), rot_diff=Rotation.from_matrix(R3))
+    q3 = robot.joint_values
 
     pos3_tip, pos3_base = detect(detector, color)
     p3_t = np.mean(pos3_tip, axis=0)
     p3_b = np.mean(pos3_base, axis=0)
+
+    saber_transform1 = return_endeff_to_saber(p1_b, p1_t, q1, kinematic_parameters)
+    saber_transform2 = return_endeff_to_saber(p2_b, p2_t, q2, kinematic_parameters)
+    saber_transform3 = return_endeff_to_saber(p3_b, p3_t, q3, kinematic_parameters)
+
+    saber_transform = np.eye(4)
+    saber_transform[:3, :3] = Rotation.from_matrix([saber_transform1[:3, :3],
+                                                    saber_transform2[:3, :3],
+                                                    saber_transform3[:3, :3]]).mean().as_matrix()
+    
+    saber_transform[:3, 3] = np.mean([saber_transform1[:3, 3],
+                                    saber_transform2[:3, 3],
+                                    saber_transform3[:3, 3]], axis=0)
 
     np.savetxt("saber_transform.csv", saber_transform, delimiter=",")
     home()
@@ -433,13 +441,13 @@ elif argument == "sab":
     home()
     move_to_coordinate((300, 0, 200))
     time.sleep(2)
-    move_in_saber_space(saber_transform, (-200, 0, 0)) # x is reversed???
+    move_in_saber_space(saber_transform, (200, 0, 0)) # x is reversed???
     time.sleep(2)
     rottt = np.array([[0, 1, 0], [1, 0, 0], [0, 0, -1]])
-    move_in_saber_space(saber_transform, (0, 0, 0), rel_rot=rottt, speed=20)
+    move_in_saber_space(saber_transform, (0, 0, 0), rot=rottt, speed=20)
     time.sleep(2)
     rottt = np.array([[0, 0, 1], [0, -1, 0], [1, 0, 0]])
-    move_in_saber_space(saber_transform, (0, 0, 0), rel_rot=rottt, speed=20)
+    move_in_saber_space(saber_transform, (0, 0, 0), rot=rottt, speed=20)
 
 
 robot.close()
