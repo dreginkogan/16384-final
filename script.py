@@ -190,16 +190,31 @@ def detect(detector, color):
         points[i-1] = reading
         time.sleep(2/100)
     print(points)
-    base_points = points[:, 0, :]
-    tip_points = points[:, 1, :]
+
+    r1 = points[:, 0, :]
+    r2 = points[:, 1, :]
     # this just differently detects what the tip and base are -- quite annoying
+    # if closer to the gripper it is the base, if not the tip?
 
     # remove nan values
-    tip_points = tip_points[~np.isnan(tip_points).any(axis=1)]
-    base_points = base_points[~np.isnan(base_points).any(axis=1)]
+    r1 = r1[~np.isnan(r1).any(axis=1)]
+    r2 = r2[~np.isnan(r2).any(axis=1)]
+
+    r1 = np.mean(r1, axis=0)*1000 #mm
+    r2 = np.mean(r2, axis=0)*1000
+
+    T = return_transforms(robot.joint_values)[-1]
+
+    d1 = np.absolute(T[:3, 3] - r1)
+    d2 = np.absolute(T[:3, 3] - r2)
+
+    if d1>d2:
+        return r1, r2
+    else:
+        return r2, r1
 
     # a bit easier to work in mm idk
-    return tip_points*1000, base_points*1000
+    return tip_points, base_points
 
 def transform_inv(trans):
     tf = RigidTransform.from_matrix(trans)
@@ -394,18 +409,14 @@ elif argument=="calibrate":
     R1 = np.array([[1, 0, 0], [0, -1, 0], [0, 0, -1]])
     move_to_coordinate((450, 0, 250), rot_diff=Rotation.from_matrix(R1))
 
-    pos1_tip, pos1_base = detect(detector, color)
-    p1_t = np.mean(pos1_tip, axis=0)
-    p1_b = np.mean(pos1_base, axis=0)
+    p1_t, p1_b = detect(detector, color)
     q1 = robot.joint_values
 
     R2 = np.array([[0, 1, 0], [1, 0, 0], [0, 0, -1]])
     # move_between_points(np.array([250, -150, 0]), Rotation.from_matrix(R2), kinematic_parameters, speed=0.5)
     move_to_coordinate((450, -150, 250), rot_diff=Rotation.from_matrix(R2))
 
-    pos2_tip, pos2_base = detect(detector, color)
-    p2_t = np.mean(pos2_tip, axis=0)
-    p2_b = np.mean(pos2_base, axis=0)
+    p2_t, p2_b = detect(detector, color)
     q2 = robot.joint_values
 
     R3 = np.array([[0, 0, 1], [0, -1, 0], [1, 0, 0]])
@@ -413,9 +424,7 @@ elif argument=="calibrate":
     move_to_coordinate((550, 0, 150), rot_diff=Rotation.from_matrix(R3))
     q3 = robot.joint_values
 
-    pos3_tip, pos3_base = detect(detector, color)
-    p3_t = np.mean(pos3_tip, axis=0)
-    p3_b = np.mean(pos3_base, axis=0)
+    p3_t, p3_b = detect(detector, color)
 
     saber_transform1 = gripper_to_saber(p1_b, p1_t, q1)
     saber_transform2 = gripper_to_saber(p2_b, p2_t, q2)
@@ -443,26 +452,6 @@ elif argument == "sab":
     home()
     print_current_position()
 
-    # v seems to jsut be moving in a weird gripper space, not saber tip
-    # move_in_saber_space(saber_transform, (0, 0, 200))
-    # time.sleep(2)
-    # rott = Rotation.from_rotvec(np.pi/4*np.array([0, 0, 1]))
-    # # rott = Rotation.from_matrix(np.array([[1, 0, 0], [0, 1, 0], [0, 0, 1]]))
-    # move_in_saber_space(saber_transform, (0, 0, 200), rot=rott, relative_rot=True) # does not work to both rotate and transform at once
-    # rott = Rotation.from_rotvec(-np.pi/4 * np.array([0, 0, 1]))
-    # # move_in_saber_space(saber_transform, rot=rott, relative_rot=True, speed=10)
-    # # # rott = Rotation.from_matrix(np.array([[1, 0, 0], [0, -1, 0], [0, 0, -1]]))
-    # # rott = Rotation.from_rotvec(0 * np.array([0, 0, 1]))
-    # # rott = Rotation.identity()
-
-    # time.sleep(2)
-
-    # move_to_coordinate((500, 0, 200), speed=100)
-    # move_to_coordinate((500, 0, 200), saber_transform=saber_transform)
-    # ^ this gets stuck on "solving inverse kinematics..."
-
-    # move_in_saber_space(saber_transform, (0, 0, 200))
-    # time.sleep(2)
     rott = Rotation.from_rotvec(np.pi/4*np.array([0, 0, 1]))
     rott2 = Rotation.from_rotvec(-np.pi/2*np.array([0, 0, 1]))
     rott3 = Rotation.from_rotvec(np.pi/2*np.array([0, 0, 1]))
@@ -479,16 +468,16 @@ elif argument == "sab":
     rott = Rotation.from_rotvec(np.pi/8*np.array([0, 1, 0]))
     rott2 = Rotation.from_rotvec(-np.pi/4*np.array([0, 1, 0]))
 
-    move_in_saber_space(saber_transform, (0, 0, 0), rot=rott, relative_rot=True, speed=10)
-    move_in_saber_space(saber_transform, (0, 0, 0), rot=rott2, relative_rot=True, speed=10)
-    move_in_saber_space(saber_transform, (0, 0, 0), rot=rott, relative_rot=True, speed=10)
+    move_in_saber_space(saber_transform, (0, 0, 0), rot=rott, relative_rot=True, speed=5)
+    move_in_saber_space(saber_transform, (0, 0, 0), rot=rott2, relative_rot=True, speed=5)
+    move_in_saber_space(saber_transform, (0, 0, 0), rot=rott, relative_rot=True, speed=5)
 
     rott = Rotation.from_rotvec(np.pi/4*np.array([1, 0, 0]))
     rott2 = Rotation.from_rotvec(-np.pi/2*np.array([1, 0, 0]))
 
-    move_in_saber_space(saber_transform, (0, 0, 0), rot=rott, relative_rot=True, speed=10)
-    move_in_saber_space(saber_transform, (0, 0, 0), rot=rott2, relative_rot=True, speed=10)
-    move_in_saber_space(saber_transform, (0, 0, 0), rot=rott, relative_rot=True, speed=10)
+    move_in_saber_space(saber_transform, (0, 0, 0), rot=rott, relative_rot=True, speed=5)
+    move_in_saber_space(saber_transform, (0, 0, 0), rot=rott2, relative_rot=True, speed=5)
+    move_in_saber_space(saber_transform, (0, 0, 0), rot=rott, relative_rot=True, speed=5)
 
     # issue was that the moves were near a singularity
 
