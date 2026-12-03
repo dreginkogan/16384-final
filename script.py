@@ -524,7 +524,15 @@ elif argument == "thing":
     plane, com = detect_plane(detector, "green")
     detector.draw_plane(plane, center=com)
     print(plane)
-
+    print(com)
+    # temp_com = 
+    temp_plane = np.array([0.222, 0.856, -0.467, 0.051])
+    # detector.draw_plane(plane, center=com)
     input("press enter to close")
+
+    # find one point, and another then move between them
+    # then do a slerp motion
+
+    # gather speed data at the same time and plot it 
 
 robot.close()
