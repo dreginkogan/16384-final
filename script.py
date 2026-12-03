@@ -130,9 +130,6 @@ def move_to_coordinate(coord, rot_diff = None, saber_transform=None,
     # rot diff provided, rot relative not -> end_rot = rot_diff
     # both provided -> end_rot = init_rot*rot_diff
 
-
-
-    
     slerp = Slerp([0, 1], Rotation.concatenate([init_rot, end_rot])) #not really sure what this is doing, but it is working
 
     duration = max(np.linalg.norm(end_pos - init_pos)/speed, 1) # has to take at least a second to move for safety
@@ -231,10 +228,32 @@ def home():
 def return_endeff_to_saber(q, saber_transform):
     return transform_inv(return_transforms(q)[-1])@saber_transform
 
-def move_in_saber_space(saber_transform, rel_coord, rel_rot=Rotation.identity()):
+def move_in_saber_space(saber_transform, rel_coord, rel_rot=None, speed=50):
     q0 = robot.joint_values
-    sp0 = return_endeff_to_saber(q0, saber_transform) #initial saber position
-    print(np.round(sp0))
+    beg_transform = return_transforms(q0)[-1]
+    r0 = beg_transform[:3,:3]
+
+
+
+
+    st0 = return_endeff_to_saber(q0, saber_transform) #initial saber transform
+
+    sp0 = st0[:3, 3] # initial position of the saber
+    sr0 = st0[:3, :3] # initial rotation
+
+    sp1 = sp0 + rel_coord # target position in saber space
+    sr1 = rel_rot if rel_rot is not None else sr0 # target 
+
+    strans = np.eye(4)
+    strans[:3, :3] = sr1
+    strans[:3, 3] = sp1
+
+    end_transform = saber_transform @ transform_inv(strans)
+    r1 = end_transform[:3,:3]
+    p1 = end_transform[:3, 3]
+    print(end_transform)
+
+    move_to_coordinate(p1, Rotation.from_matrix(r1), speed=speed)
 
 
 
@@ -411,6 +430,16 @@ elif argument == "mot":
     move_to_coordinate((500, 0, 250), rot_diff=Rotation.from_matrix(R2))
 
 elif argument == "sab":
-    move_in_saber_space(saber_transform, (100, 0, 0))
+    home()
+    move_to_coordinate((300, 0, 200))
+    time.sleep(2)
+    move_in_saber_space(saber_transform, (-200, 0, 0)) # x is reversed???
+    time.sleep(2)
+    rottt = np.array([[0, 1, 0], [1, 0, 0], [0, 0, -1]])
+    move_in_saber_space(saber_transform, (0, 0, 0), rel_rot=rottt, speed=20)
+    time.sleep(2)
+    rottt = np.array([[0, 0, 1], [0, -1, 0], [1, 0, 0]])
+    move_in_saber_space(saber_transform, (0, 0, 0), rel_rot=rottt, speed=20)
+
 
 robot.close()
