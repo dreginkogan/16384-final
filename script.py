@@ -470,24 +470,24 @@ elif argument == "sab":
     move_to_coordinate((350, 0, 100))
 
     move_in_saber_space(saber_transform, (0, 0, -25))
-    move_in_saber_space(saber_transform, (0, 0, -50), rot=rott, relative_rot=True, speed=25)
-    move_in_saber_space(saber_transform, (0, 0, -50), rot=rott2, relative_rot=True, speed=25)
-    move_in_saber_space(saber_transform, (0, 0, -50), rot=rott3, relative_rot=True, speed=25)
-    move_in_saber_space(saber_transform, (0, 0, -25), rot=rott4, relative_rot=True, speed=25)
+    move_in_saber_space(saber_transform, (0, 0, -50), rot=rott, relative_rot=True, speed=10)
+    move_in_saber_space(saber_transform, (0, 0, -50), rot=rott2, relative_rot=True, speed=10)
+    move_in_saber_space(saber_transform, (0, 0, -50), rot=rott3, relative_rot=True, speed=10)
+    move_in_saber_space(saber_transform, (0, 0, -25), rot=rott4, relative_rot=True, speed=10)
     
     rott = Rotation.from_rotvec(np.pi/8*np.array([0, 1, 0]))
     rott2 = Rotation.from_rotvec(-np.pi/4*np.array([0, 1, 0]))
 
-    move_in_saber_space(saber_transform, (0, 0, 0), rot=rott, relative_rot=True, speed=25)
+    move_in_saber_space(saber_transform, (0, 0, 0), rot=rott, relative_rot=True, speed=10)
     move_in_saber_space(saber_transform, (0, 0, 0), rot=rott2, relative_rot=True, speed=10)
-    move_in_saber_space(saber_transform, (0, 0, 0), rot=rott, relative_rot=True, speed=25)
+    move_in_saber_space(saber_transform, (0, 0, 0), rot=rott, relative_rot=True, speed=10)
 
     rott = Rotation.from_rotvec(np.pi/4*np.array([1, 0, 0]))
     rott2 = Rotation.from_rotvec(-np.pi/2*np.array([1, 0, 0]))
 
-    move_in_saber_space(saber_transform, (0, 0, 0), rot=rott, relative_rot=True, speed=25)
-    move_in_saber_space(saber_transform, (0, 0, 0), rot=rott2, relative_rot=True, speed=25)
-    move_in_saber_space(saber_transform, (0, 0, 0), rot=rott, relative_rot=True, speed=25)
+    move_in_saber_space(saber_transform, (0, 0, 0), rot=rott, relative_rot=True, speed=10)
+    move_in_saber_space(saber_transform, (0, 0, 0), rot=rott2, relative_rot=True, speed=10)
+    move_in_saber_space(saber_transform, (0, 0, 0), rot=rott, relative_rot=True, speed=10)
 
     # issue was that the moves were near a singularity
 
