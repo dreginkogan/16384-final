@@ -141,9 +141,15 @@ def move_to_coordinate(coord, rot_diff = None, saber_transform=None,
     joint_values = np.zeros((steps+1, 7))
     joint_values[0] = robot.joint_values
     print("solving inverse kinematics...")
+    pos = np.zeros(steps)
+    vel = np.zeros(steps)
     for i in range(1, steps+1):
         step_size = trapezoid(i/steps, 0.25)
         joint_values[i, :] = inv_kin(init_pos + step_size*(end_pos-init_pos), slerp(step_size).as_matrix(), joint_values[i-1, :], saber_transform)
+        pos[i-1] = step_size*(np.linalg.norm(end_pos-init_pos))
+
+    for k in range(1, steps):
+        vel[k-1]=(pos[k]-pos[k-1])*rate
     
     robot.servo_joints(joint_values[0])
     period = 1/rate
@@ -157,6 +163,8 @@ def move_to_coordinate(coord, rot_diff = None, saber_transform=None,
             time.sleep(delay)
         else:
             print("huh")
+
+    return vel
 
 def inv_kin(pos_target, rot_target, q, saber_transform = None, iters = 10000, p_tolerance=0.05, r_tolerance=0.001, rot_weight=100):
     # still doesnt account for joint limits
@@ -521,17 +529,28 @@ elif argument == "thing":
     print_current_position()
 
     input("press enter when you are ready to draw plane")
-    plane, com = detect_plane(detector, "green")
-    detector.draw_plane(plane, center=com)
-    print(plane)
-    print(com)
-    # temp_com = 
-    temp_plane = np.array([0.222, 0.856, -0.467, 0.051])
+    # plane, com = detect_plane(detector, "green")
     # detector.draw_plane(plane, center=com)
+    # print(plane)
+    # print(com)
+
+    temp_plane = np.array([0.69173041, 0.50249075, 0.51866375, -0.56215839])
+    temp_com = np.array([0.64435942, 0.00059576, 0.22391391]) # seems to be in meters
+    detector.draw_plane(temp_plane, center=temp_com)
+
     input("press enter to close")
 
     # find one point, and another then move between them
+    # # randomly find a point after some x distance on the plane, and then a second one 300 mm away, then do slerp sideways
     # then do a slerp motion
+    vel = move_to_coordinate((300,0,100))
+
+    time = np.arange(0, vel.size) * 1/rate
+
+    plt.plot(time, vel)
+    plt.grid()
+    plt.show()
+
 
     # gather speed data at the same time and plot it 
 
