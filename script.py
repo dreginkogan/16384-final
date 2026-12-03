@@ -142,7 +142,7 @@ def move_to_coordinate(coord, rot_diff = None, saber_transform=None,
     joint_values[0] = robot.joint_values
     print("solving inverse kinematics...")
     for i in range(1, steps+1):
-        step_size = trapezoid(i/steps, 0.1)
+        step_size = trapezoid(i/steps, 0.25)
         joint_values[i, :] = inv_kin(init_pos + step_size*(end_pos-init_pos), slerp(step_size).as_matrix(), joint_values[i-1, :], saber_transform)
     
     robot.servo_joints(joint_values[0])
@@ -469,11 +469,11 @@ elif argument == "sab":
 
     move_to_coordinate((350, 0, 100))
 
-    move_in_saber_space(saber_transform, (0, 0, 25))
-    move_in_saber_space(saber_transform, (0, 0, 50), rot=rott, relative_rot=True, speed=25)
-    move_in_saber_space(saber_transform, (0, 0, 50), rot=rott2, relative_rot=True, speed=25)
-    move_in_saber_space(saber_transform, (0, 0, 50), rot=rott3, relative_rot=True, speed=25)
-    move_in_saber_space(saber_transform, (0, 0, 25), rot=rott4, relative_rot=True, speed=25)
+    move_in_saber_space(saber_transform, (0, 0, -25))
+    move_in_saber_space(saber_transform, (0, 0, -50), rot=rott, relative_rot=True, speed=25)
+    move_in_saber_space(saber_transform, (0, 0, -50), rot=rott2, relative_rot=True, speed=25)
+    move_in_saber_space(saber_transform, (0, 0, -50), rot=rott3, relative_rot=True, speed=25)
+    move_in_saber_space(saber_transform, (0, 0, -25), rot=rott4, relative_rot=True, speed=25)
     
     rott = Rotation.from_rotvec(np.pi/8*np.array([0, 1, 0]))
     rott2 = Rotation.from_rotvec(-np.pi/4*np.array([0, 1, 0]))
