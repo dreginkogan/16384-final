@@ -100,8 +100,8 @@ def trapezoid(n_step, n_pad) -> float:
         return 1-0.5*v*(1-n_step)**2 / n_pad
     return v * (n_step - n_pad/2)
 
-def move_to_coordinate(coord, rot_diff = Rotation.identity(), saber_transform=None, 
-                       relative = False, speed = 50):
+def move_to_coordinate(coord, rot_diff = None, saber_transform=None, 
+                       relative = False, rot_relative = False, speed = 50):
     '''
     Moves to a coordinate in a straight line in regards to the base frame.
 
@@ -123,7 +123,10 @@ def move_to_coordinate(coord, rot_diff = Rotation.identity(), saber_transform=No
     end_pos = init_pos + coord if relative else coord
 
     init_rot = Rotation.from_matrix(transform[:3, :3])
-    slerp = Slerp([0, 1], Rotation.concatenate([init_rot, init_rot*rot_diff])) #not really sure what this is doing, but it is working
+    end_rot = (init_rot * rot_diff if rot_diff is not None else init_rot) if rot_relative else init_rot
+
+    
+    slerp = Slerp([0, 1], Rotation.concatenate([init_rot, end_rot])) #not really sure what this is doing, but it is working
 
     duration = max(np.linalg.norm(end_pos - init_pos)/speed, 1) # has to take at least a second to move for safety
     steps = int(duration*rate) # the number of steps that the arm will take to get to the point
@@ -167,13 +170,7 @@ def inv_kin(pos_target, rot_target, q, saber_transform = None, iters = 10000, p_
 
         J = return_jacobian(q, saber_transform)
         error = np.concatenate([p_error, r_error*rot_weight]) # angles are in radians here, while dimensions are in mm -- rot weight makes rotations and transforms count more equally
-        J[3:] *= rot_weight  
-
-        # h = J.T @ error # negative gradient
-        # Jh = J@h # Jacobnian @ negative gradient = 
-        # alpha = alpha = (h @ h) / (Jh @ Jh + 1e-12) # got from online 
-
-        # q = q+alpha*h # angles update equation from slides
+        J[3:] *= rot_weight
 
         q = q + pseudo_inverse(J)@error
 
@@ -185,13 +182,12 @@ def detect(detector, color):
     for i in range(1, 101): # reads for 2 seconds
         reading = detector.query(color)
         points[i-1] = reading
-        sleep(2/100)
+        time.sleep(2/100)
     print(points)
     base_points = points[:, 0, :]
     tip_points = points[:, 1, :]
 
     # remove nan values
-
     tip_points = tip_points[~np.isnan(tip_points).any(axis=1)]
     base_points = base_points[~np.isnan(base_points).any(axis=1)]
 
@@ -222,8 +218,8 @@ def base_to_saber(tip_point, base_point, q, kin_params):
     return h # i am going to assume this is correct, as the numbers the arm computer spat out when testing seemed to make sense
 
 def home():
-    measured_zero = [-0.04625704, -0.45930759,  0.09208055, -0.05188621,  0.09883064,  0.40833193, -0.053688  ] #arbitrary joints values for an xyz origin
-    robot.set_joint_targets(measured_zero, wait=True) # measured these irl
+    R1 = np.array([[1, 0, 0], [0, -1, 0], [0, 0, -1]])
+    move_to_coordinate((200, 0, 0), rot_diff=Rotation.from_matrix(R1))
 
 arguments = sys.argv[1:] # got this online -- makes running commands and doing certain tasks easier
 
@@ -235,10 +231,7 @@ argument = arguments[0]
 
 robot.show()
 
-# init_pos = get_position(robot.joint_values, kinematic_parameters)
-
-# print(f"initial position = {init_pos}")
-
+#todo, rewrite with a better "help" and for updated motion command
 
 if argument == "help":
     print("hi")
@@ -294,14 +287,12 @@ elif argument=="grasp":
     home()
     input("done homing, press enter to run")
     
-    R1 = np.array([[1, 0, 0], [0, -1, 0], [0, 0, -1]])
-    move_between_points(np.array([300, 0, 0])-init_pos, Rotation.from_matrix(R1), kinematic_parameters, speed=0.5, absRot=True)
+    move_to_coordinate([300, 0, 0])
     robot.grip(1)
     input("put lightsaber block thing under, then press enter")
-    print()
-    move_between_points(np.array([0, 0, -80]), Rotation.identity(), kinematic_parameters, speed=0.3)
+    move_to_coordinate([300, 0, -80])
     robot.grip(0)
-    move_between_points(np.array([0, 0, 80]), Rotation.identity(), kinematic_parameters, speed=0.3)
+    move_to_coordinate([300, 0, 50])
 
 elif argument == "release":
     input("hold onto the lightsaber, then press enter to release")
@@ -353,28 +344,29 @@ elif argument=="vizplane":
 elif argument=="calibrate":
     home() # there is a weird issue with homing for some reason
 
-    # move_between_points does not go to absolute locations, it
-
     detector = LightsaberDetector()
     robot.register_visualizer(detector)
-    color = "green"
+    color = "red"
 
+    # holding 
     R1 = np.array([[1, 0, 0], [0, -1, 0], [0, 0, -1]])
-    move_between_points(np.array([300, 0, 200])-init_pos, Rotation.from_matrix(R1), kinematic_parameters, speed=0.3, absRot=True)
+    move_to_coordinate((500, 0, 250), rot_diff=Rotation.from_matrix(R1))
 
     pos1_tip, pos1_base = detect(detector, color)
     p1_t = np.mean(pos1_tip, axis=0)
     p1_b = np.mean(pos1_base, axis=0)
 
-    R2 = np.array([[0, 1, 0], [-1, 0, 0], [0, 0, 1]])
-    move_between_points(np.array([250, -150, 0]), Rotation.from_matrix(R2), kinematic_parameters, speed=0.5)
+    R2 = np.array([[0, 1, 0], [1, 0, 0], [0, 0, -1]])
+    # move_between_points(np.array([250, -150, 0]), Rotation.from_matrix(R2), kinematic_parameters, speed=0.5)
+    move_to_coordinate((500, -150, 250), rot_diff=Rotation.from_matrix(R2))
 
     pos2_tip, pos2_base = detect(detector, color)
     p2_t = np.mean(pos2_tip, axis=0)
     p2_b = np.mean(pos2_base, axis=0)
 
     R3 = np.array([[0, 0, 1], [0, -1, 0], [1, 0, 0]])
-    move_between_points(np.array([0, 0, -150]), Rotation.from_matrix(R3), kinematic_parameters, speed=0.5, absRot=True)
+    # # # move_between_points(np.array([0, 0, -150]), Rotation.from_matrix(R3), kinematic_parameters, speed=0.5, absRot=True)
+    move_to_coordinate((500, 0, 100), rot_diff=Rotation.from_matrix(R3))
 
     pos3_tip, pos3_base = detect(detector, color)
     p3_t = np.mean(pos3_tip, axis=0)
