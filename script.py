@@ -192,6 +192,7 @@ def detect(detector, color):
     print(points)
     base_points = points[:, 0, :]
     tip_points = points[:, 1, :]
+    # this just differently detects what the tip and base are -- quite annoying
 
     # remove nan values
     tip_points = tip_points[~np.isnan(tip_points).any(axis=1)]
