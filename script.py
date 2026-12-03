@@ -229,6 +229,7 @@ def home():
     robot.set_joint_targets(np.zeros(7))
 
 def return_endeff_to_saber(q, saber_transform):
+    print(transform_inv(kinematic_parameters(q)[-1]))
     return transform_inv(kinematic_parameters(q)[-1])@saber_transform
 
 def move_in_saber_space(saber_transform, rel_coord, rel_rot=Rotation.identity()):
@@ -254,10 +255,6 @@ robot.show()
 
 # calculate saber transform, if it exists
 saber_transform = np.genfromtxt("saber_transform.csv", delimiter=',')
-print(saber_transform.shape)
-
-
-
 
 
 if argument == "help":
