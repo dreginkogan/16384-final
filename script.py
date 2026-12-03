@@ -234,7 +234,7 @@ def home():
 def return_endeff_to_saber(q, saber_transform):
     return transform_inv(return_transforms(q)[-1])@saber_transform
 
-def move_in_saber_space(saber_transform, rel_coord, rot=None, speed=50, relative_rot=False):
+def move_in_saber_space(saber_transform, rel_coord=(0,0,0), rot=None, speed=50, relative_rot=False):
     # rel rot is a Rotation instance
     # saber transform should be endeff to saber
 
@@ -246,10 +246,8 @@ def move_in_saber_space(saber_transform, rel_coord, rot=None, speed=50, relative
     strans[:3, 3] = rel_coord # translation motion
 
     st1 = st0 @ strans
-    # st1[:3, :3] = st0[:3, :3] if rot is None else rot.as_matrix()  # if given, goes to the absolute orientation
-    # st1[:3, :3] = st0[:3, :3] @ rot.as_matrix() if relative_rot else st1[:3, :3]
-
-    st1[:3, :3] = st0[:3, :3]
+    st1[:3, :3] = st0[:3, :3] if rot is None else rot.as_matrix()  # if given, goes to the absolute orientation
+    st1[:3, :3] = st0[:3, :3] @ rot.as_matrix() if relative_rot else st1[:3, :3]
 
     end_transform = st1 @ transform_inv(saber_transform)
 
@@ -446,11 +444,39 @@ elif argument == "sab":
     print_current_position()
 
     # v seems to jsut be moving in a weird gripper space, not saber tip
-    move_in_saber_space(saber_transform, (0, 0, 200)) # z motion is reversed???
+    move_in_saber_space(saber_transform, (0, 0, 200))
     time.sleep(2)
-    move_in_saber_space(saber_transform, (0, 200, 0)) # z motion is reversed???
+    # rott = Rotation.from_rotvec(np.pi/4*np.array([0, 0, 1]))
+    rott = Rotation.from_rotvec(np.pi/4 * np.array([0, 0, 1]))
+    move_in_saber_space(saber_transform, rot=rott, relative_rot=True)
+    rott = Rotation.from_rotvec(-np.pi/2 * np.array([0, 0, 1]))
+    move_in_saber_space(saber_transform, rot=rott, relative_rot=True, speed=25)
+    rott = Rotation.from_rotvec(np.pi/4 * np.array([0, 0, 1]))
+    move_in_saber_space(saber_transform, rot=rott, relative_rot=True)
+
     time.sleep(2)
-    move_in_saber_space(saber_transform, (200, 0, 0)) # z motion is reversed???
+
+    rott = Rotation.from_rotvec(np.pi/4 * np.array([1, 0, 0]))
+    move_in_saber_space(saber_transform, rot=rott, relative_rot=True)
+    rott = Rotation.from_rotvec(-np.pi/2 * np.array([1, 0, 0]))
+    move_in_saber_space(saber_transform, rot=rott, relative_rot=True, speed=25)
+    rott = Rotation.from_rotvec(np.pi/4 * np.array([1, 0, 0]))
+    move_in_saber_space(saber_transform, rot=rott, relative_rot=True)
+
+    time.sleep(2)
+
+    rott = Rotation.from_rotvec(np.pi/4 * np.array([0, 1, 0]))
+    move_in_saber_space(saber_transform, rot=rott, relative_rot=True)
+    rott = Rotation.from_rotvec(-np.pi/2 * np.array([0, 1, 0]))
+    move_in_saber_space(saber_transform, rot=rott, relative_rot=True, speed=25)
+    rott = Rotation.from_rotvec(np.pi/4 * np.array([0, 1, 0]))
+    move_in_saber_space(saber_transform, rot=rott, relative_rot=True)
+
+    # ^ rotations seem to be about the base, not the tip
+
+    # move_in_saber_space(saber_transform, (0, 200, 0))
+    # time.sleep(2)
+    # move_in_saber_space(saber_transform, (200, 0, 0))
     print_current_position()
 
 
