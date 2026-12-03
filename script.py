@@ -214,7 +214,7 @@ def base_to_saber(base_point, tip_point, q, kin_params):
     distance = np.linalg.norm(saber_point_diff)
     z_axis = saber_point_diff/distance
 
-    y_axis = return_transforms(kin_params(q))[-1, :3, 2]
+    y_axis = return_transforms(q)[-1, :3, 2]
     x_axis = np.cross(y_axis, z_axis) # order from right hand rule
 
     h = np.eye(4)
