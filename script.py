@@ -225,8 +225,9 @@ def base_to_saber(tip_point, base_point, q, kin_params):
     return h # i am going to assume this is correct, as the numbers the arm computer spat out when testing seemed to make sense
 
 def home():
-    R1 = np.array([[1, 0, 0], [0, -1, 0], [0, 0, -1]])
-    move_to_coordinate((200, 0, 0), rot_diff=Rotation.from_matrix(R1))
+    # R1 = np.array([[1, 0, 0], [0, -1, 0], [0, 0, -1]])
+    # move_to_coordinate((200, 0, 0), rot_diff=Rotation.from_matrix(R1))
+    robot.set_joint_targets(np.zeros(7))
 
 arguments = sys.argv[1:] # got this online -- makes running commands and doing certain tasks easier
 
@@ -373,7 +374,7 @@ elif argument=="calibrate":
 
     R3 = np.array([[0, 0, 1], [0, -1, 0], [1, 0, 0]])
     # # # move_between_points(np.array([0, 0, -150]), Rotation.from_matrix(R3), kinematic_parameters, speed=0.5, absRot=True)
-    move_to_coordinate((400, 0, 100), rot_diff=Rotation.from_matrix(R3))
+    move_to_coordinate((500, 0, 150), rot_diff=Rotation.from_matrix(R3))
 
     pos3_tip, pos3_base = detect(detector, color)
     p3_t = np.mean(pos3_tip, axis=0)
@@ -386,7 +387,7 @@ elif argument == "mot":
     home()
 
     R2 = np.array([[0, 1, 0], [1, 0, 0], [0, 0, -1]])
-    move_to_coordinate((500, -150, 250), rot_diff=Rotation.from_matrix(R2))
+    move_to_coordinate((500, 0, 250), rot_diff=Rotation.from_matrix(R2))
 
     home()
 
