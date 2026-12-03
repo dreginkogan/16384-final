@@ -236,16 +236,20 @@ def return_endeff_to_saber(q, saber_transform):
 
 def move_in_saber_space(saber_transform, rel_coord, rot=None, speed=50, relative_rot=False):
     # rel rot is a Rotation instance
+    # saber transform should be endeff to saber
 
     gripper_transform = return_transforms(robot.joint_values)[-1]
     st0 = gripper_transform @ saber_transform #initial saber transform in base frame
+    # ^ base to tip
 
     strans = np.eye(4)
-    strans[:3, 3] = rel_coord
+    strans[:3, 3] = rel_coord # translation motion
 
     st1 = st0 @ strans
-    st1[:3, :3] = st0[:3, :3] if rot is None else rot.as_matrix()  # if given, goes to the absolute orientation
-    st1[:3, :3] = st0[:3, :3] @ rot.as_matrix() if relative_rot else st1[:3, :3]
+    # st1[:3, :3] = st0[:3, :3] if rot is None else rot.as_matrix()  # if given, goes to the absolute orientation
+    # st1[:3, :3] = st0[:3, :3] @ rot.as_matrix() if relative_rot else st1[:3, :3]
+
+    st1[:3, :3] = st0[:3, :3]
 
     end_transform = st1 @ transform_inv(saber_transform)
 
@@ -267,7 +271,7 @@ robot.show()
 
 # calculate saber transform, if it exists
 saber_transform = np.genfromtxt("saber_transform.csv", delimiter=',')
-
+# ^ this is endeff to saber
 
 if argument == "help":
     print("hi")
@@ -382,7 +386,7 @@ elif argument=="vizplane":
     detector.draw_plane(plane, center=com)
 
 elif argument=="calibrate":
-    home() # there is a weird issue with homing for some reason
+    home()
 
     detector = LightsaberDetector()
     robot.register_visualizer(detector)
@@ -415,9 +419,9 @@ elif argument=="calibrate":
     p3_t = np.mean(pos3_tip, axis=0)
     p3_b = np.mean(pos3_base, axis=0)
 
-    saber_transform1 = return_endeff_to_saber(p1_b, p1_t, q1, kinematic_parameters)
-    saber_transform2 = return_endeff_to_saber(p2_b, p2_t, q2, kinematic_parameters)
-    saber_transform3 = return_endeff_to_saber(p3_b, p3_t, q3, kinematic_parameters)
+    saber_transform1 = gripper_to_saber(p1_b, p1_t, q1, kinematic_parameters)
+    saber_transform2 = gripper_to_saber(p2_b, p2_t, q2, kinematic_parameters)
+    saber_transform3 = gripper_to_saber(p3_b, p3_t, q3, kinematic_parameters)
 
     saber_transform = np.eye(4)
     saber_transform[:3, :3] = Rotation.from_matrix([saber_transform1[:3, :3],
@@ -439,15 +443,12 @@ elif argument == "mot":
 
 elif argument == "sab":
     home()
-    move_to_coordinate((300, 0, 200))
-    time.sleep(2)
+    print_current_position()
+
+    # v seems to jsut be moving in a weird gripper space, not saber tip
     move_in_saber_space(saber_transform, (200, 0, 0)) # x is reversed???
     time.sleep(2)
-    rottt = np.array([[0, 1, 0], [1, 0, 0], [0, 0, -1]])
-    move_in_saber_space(saber_transform, (0, 0, 0), rot=rottt, speed=20)
-    time.sleep(2)
-    rottt = np.array([[0, 0, 1], [0, -1, 0], [1, 0, 0]])
-    move_in_saber_space(saber_transform, (0, 0, 0), rot=rottt, speed=20)
+    print_current_position()
 
 
 robot.close()
