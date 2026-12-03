@@ -28,6 +28,9 @@ kinematic_parameters = lambda q:  np.array([[0, 0, 267, q[0]],
                                             [0, pi/2, 0, q[5]],
                                             [76, -pi/2, 269, q[6]]])
 
+saber_transform = None
+
+
 def return_transforms(q, saber_transform = None):
     '''returns transformation matrices for each joint'''
     transforms = np.zeros((kinematic_parameters(q).shape[0], 4, 4))
@@ -205,7 +208,7 @@ def transform_inv(trans):
     tf = RigidTransform.from_matrix(trans)
     return tf.inv().as_matrix() # using scipy bc i wanna do less tedious math
 
-def base_to_saber(tip_point, base_point, q, kin_params):
+def base_to_saber(base_point, tip_point, q, kin_params):
 
     saber_point_diff = tip_point - base_point
     distance = np.linalg.norm(saber_point_diff)
@@ -243,7 +246,7 @@ robot.show()
 
 # calculate saber transform, if it exists
 saber_data = np.genfromtxt("lightsaber_calibration_data.csv", delimiter=',')
-print(saber_data)
+saber_t = base_to_saber()
 
 
 
@@ -377,6 +380,8 @@ elif argument=="calibrate":
     p1_t = np.mean(pos1_tip, axis=0)
     p1_b = np.mean(pos1_base, axis=0)
 
+    saber_transform = base_to_saber(p1_b, p1_t, robot.joint_values, kinematic_parameters)
+
     R2 = np.array([[0, 1, 0], [1, 0, 0], [0, 0, -1]])
     # move_between_points(np.array([250, -150, 0]), Rotation.from_matrix(R2), kinematic_parameters, speed=0.5)
     move_to_coordinate((400, -150, 250), rot_diff=Rotation.from_matrix(R2))
@@ -393,7 +398,7 @@ elif argument=="calibrate":
     p3_t = np.mean(pos3_tip, axis=0)
     p3_b = np.mean(pos3_base, axis=0)
 
-    np.savetxt("lightsaber_calibration_data.csv", (p1_b, p1_t, p2_b, p2_t, p3_b, p3_t), delimiter=",")
+    np.savetxt("saber_trasnform.csv", saber_transform, delimiter=",")
     home()
 
 elif argument == "mot":
