@@ -190,8 +190,8 @@ def detect(detector, color):
         points[i-1] = reading
         time.sleep(2/100)
     print(points)
-    base_points = points[:, 1, :]
-    tip_points = points[:, 0, :]
+    base_points = points[:, 0, :]
+    tip_points = points[:, 1, :]
 
     # remove nan values
     tip_points = tip_points[~np.isnan(tip_points).any(axis=1)]
@@ -469,11 +469,11 @@ elif argument == "sab":
 
     move_to_coordinate((350, 0, 100))
 
-    move_in_saber_space(saber_transform, (0, 0, -25))
-    move_in_saber_space(saber_transform, (0, 0, -50), rot=rott, relative_rot=True, speed=10)
-    move_in_saber_space(saber_transform, (0, 0, -50), rot=rott2, relative_rot=True, speed=10)
-    move_in_saber_space(saber_transform, (0, 0, -50), rot=rott3, relative_rot=True, speed=10)
-    move_in_saber_space(saber_transform, (0, 0, -25), rot=rott4, relative_rot=True, speed=10)
+    move_in_saber_space(saber_transform, (0, 0, 25))
+    move_in_saber_space(saber_transform, (0, 0, 50), rot=rott, relative_rot=True, speed=10)
+    move_in_saber_space(saber_transform, (0, 0, 50), rot=rott2, relative_rot=True, speed=10)
+    move_in_saber_space(saber_transform, (0, 0, 50), rot=rott3, relative_rot=True, speed=10)
+    move_in_saber_space(saber_transform, (0, 0, 25), rot=rott4, relative_rot=True, speed=10)
     
     rott = Rotation.from_rotvec(np.pi/8*np.array([0, 1, 0]))
     rott2 = Rotation.from_rotvec(-np.pi/4*np.array([0, 1, 0]))
