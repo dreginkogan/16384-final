@@ -229,8 +229,7 @@ def home():
     robot.set_joint_targets(np.zeros(7))
 
 def return_endeff_to_saber(q, saber_transform):
-    print(transform_inv(kinematic_parameters(q))[-1])
-    return transform_inv(kinematic_parameters(q))[-1]@saber_transform
+    return transform_inv(return_transforms(kinematic_parameters(q))[-1])@saber_transform
 
 def move_in_saber_space(saber_transform, rel_coord, rel_rot=Rotation.identity()):
     q0 = robot.joint_values
