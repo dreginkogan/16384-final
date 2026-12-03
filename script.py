@@ -467,6 +467,8 @@ elif argument == "sab":
     rott3 = Rotation.from_rotvec(np.pi/2*np.array([0, 0, 1]))
     rott4 = Rotation.from_rotvec(-np.pi/4*np.array([0, 0, 1]))
 
+    move_to_coordinate((250, 0, 100))
+
     move_in_saber_space(saber_transform, (0, 0, 25))
     move_in_saber_space(saber_transform, (0, 0, 50), rot=rott, relative_rot=True, speed=25)
     move_in_saber_space(saber_transform, (0, 0, 50), rot=rott2, relative_rot=True, speed=25)
