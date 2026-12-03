@@ -100,7 +100,7 @@ def trapezoid(n_step, n_pad) -> float:
         return 1-0.5*v*(1-n_step)**2 / n_pad
     return v * (n_step - n_pad/2)
 
-def move_to_coordinate(coord, rot_diff = None, saber_transform=None, 
+def move_to_coordinate(coord, rot_diff = Rotation.identity(), saber_transform=None, 
                        relative = False, rot_relative = False, speed = 50):
     '''
     Moves to a coordinate in a straight line in regards to the base frame.
@@ -123,7 +123,12 @@ def move_to_coordinate(coord, rot_diff = None, saber_transform=None,
     end_pos = init_pos + coord if relative else coord
 
     init_rot = Rotation.from_matrix(transform[:3, :3])
-    end_rot = (init_rot * rot_diff if rot_diff is not None else init_rot) if rot_relative else init_rot
+    end_rot = (init_rot if rot_relative else Rotation.identity()) * rot_diff
+    # rot diff and rot relative both not provided -> end_rot = init_rot
+    # rot diff provided, rot relative not -> end_rot = rot_diff
+    # both provided -> end_rot = init_rot*rot_diff
+
+
 
     
     slerp = Slerp([0, 1], Rotation.concatenate([init_rot, end_rot])) #not really sure what this is doing, but it is working
@@ -373,6 +378,7 @@ elif argument=="calibrate":
     p3_b = np.mean(pos3_base, axis=0)
 
     np.savetxt("lightsaber_calibration_data.csv", (p1_b, p1_t, p2_b, p2_t, p3_b, p3_t), delimiter=",")
+    home()
 
 elif argument == "mot":
     home()
