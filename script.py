@@ -211,9 +211,8 @@ def base_to_saber(tip_point, base_point, q, kin_params):
     distance = np.linalg.norm(saber_point_diff)
     z_axis = saber_point_diff/distance
 
-    y_axis = transform(kin_params(q))[-1, :3, 2]
+    y_axis = return_transforms(kin_params(q))[-1, :3, 2]
     x_axis = np.cross(y_axis, z_axis) # order from right hand rule
-
 
     h = np.eye(4)
 
@@ -240,6 +239,16 @@ argument = arguments[0]
 robot.show()
 
 #todo, rewrite with a better "help" and for updated motion command
+
+
+# calculate saber transform, if it exists
+saber_data = np.genfromtxt("lightsaber_calibration_data.csv", delimeter=',')
+print(saber_data)
+
+
+
+
+
 
 if argument == "help":
     print("hi")
@@ -309,8 +318,12 @@ elif argument == "release":
 elif argument=="vizplane":
     detector = LightsaberDetector()
     robot.register_visualizer(detector)
+    color = "green"
 
-    R1 = np.array([[1, 0, 0], [0, -1, 0], [0, 0, -1]])
+    home()
+
+    move_to_coordinate
+
     move_between_points(np.array([300, 0, 0])-init_pos, Rotation.from_matrix(R1), kinematic_parameters, speed=0.5, absRot=True)
 
     points = np.zeros((100, 2, 3))
