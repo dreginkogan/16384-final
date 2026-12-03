@@ -393,6 +393,9 @@ elif argument=="vizplane":
 
     detector.draw_plane(plane/1000, center=com/1000)
 
+    input("enter")
+    robot.close()
+
 elif argument=="calibrate":
     home()
 
@@ -475,6 +478,3 @@ elif argument == "sab":
     move_in_saber_space(saber_transform, (0, 0, 0), rot=rott, relative_rot=True, speed=5)
 
     # issue was that the moves were near a singularity
-
-input("enter")
-robot.close()
