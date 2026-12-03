@@ -414,7 +414,7 @@ elif argument == "mot":
     R2 = np.array([[0, 1, 0], [1, 0, 0], [0, 0, -1]])
     move_to_coordinate((500, 0, 250), rot_diff=Rotation.from_matrix(R2))
 
-    home()
-
+elif argument == "sab":
+    move_in_saber_space(saber_transform, (100, 0, 0))
 
 robot.close()
