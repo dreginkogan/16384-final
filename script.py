@@ -476,5 +476,5 @@ elif argument == "sab":
 
     # issue was that the moves were near a singularity
 
-
+input("enter")
 robot.close()
