@@ -38,7 +38,9 @@ def return_transforms(q, saber_transform = None):
         transforms[i, :, :] = transforms[i-1, :, :] @ denavit_hartenberg(kinematic_parameters(q)[i, :])
 
     if saber_transform is not None:
-        return transforms @ saber_transform 
+        # something here is wrong
+        transforms[-1] =  transforms[-1] @ saber_transform # base to tip?
+        return transforms
     else:
         return transforms
 
@@ -60,10 +62,10 @@ def denavit_hartenberg(joint_parameters):
 
 def return_jacobian(q, saber_transform=None):
     '''676767676767'''
-    T = return_transforms(q, saber_transform)
-    p_end = T[-1, :3, 3] # xyz position of the gripper/saber tip
+    T = return_transforms(q)
+    p_end = return_transforms(q, saber_transform)[-1, :3, 3] # xyz position of the gripper/saber tip
 
-    J = np.zeros((6, T.shape[0])) # second dim should be 7 if no saber transform is provided, otherwise 8
+    J = np.zeros((6, T.shape[0])) # second dim should be 7
 
     for i in range(T.shape[0]):
         z_axis = T[i, :3, 2] # z axis vector column
@@ -188,8 +190,8 @@ def detect(detector, color):
         points[i-1] = reading
         time.sleep(2/100)
     print(points)
-    base_points = points[:, 0, :]
-    tip_points = points[:, 1, :]
+    base_points = points[:, 1, :]
+    tip_points = points[:, 0, :]
 
     # remove nan values
     tip_points = tip_points[~np.isnan(tip_points).any(axis=1)]
@@ -204,7 +206,7 @@ def transform_inv(trans):
 
 def gripper_to_saber(base_point, tip_point, q):
 
-    saber_point_diff = -(tip_point - base_point)
+    saber_point_diff = tip_point-base_point
     distance = np.linalg.norm(saber_point_diff)
     z_axis = saber_point_diff/distance
 
@@ -231,14 +233,13 @@ def home():
     # move_to_coordinate((200, 0, 0), rot_diff=Rotation.from_matrix(R1))
     robot.set_joint_targets(np.zeros(7))
 
-def return_endeff_to_saber(q, saber_transform):
-    return transform_inv(return_transforms(q)[-1])@saber_transform
-
 def move_in_saber_space(saber_transform, rel_coord=(0,0,0), rot=None, speed=50, relative_rot=False):
     # rel rot is a Rotation instance
     # saber transform should be endeff to saber
 
     gripper_transform = return_transforms(robot.joint_values)[-1]
+    print(gripper_transform)
+    print(Rotation.from_matrix(gripper_transform[:3,:3]).as_rotvec())
     st0 = gripper_transform @ saber_transform #initial saber transform in base frame
     # ^ base to tip
 
@@ -249,9 +250,7 @@ def move_in_saber_space(saber_transform, rel_coord=(0,0,0), rot=None, speed=50, 
     st1[:3, :3] = st0[:3, :3] if rot is None else rot.as_matrix()  # if given, goes to the absolute orientation
     st1[:3, :3] = st0[:3, :3] @ rot.as_matrix() if relative_rot else st1[:3, :3]
 
-    end_transform = st1 @ transform_inv(saber_transform)
-
-    move_to_coordinate(end_transform[:3, 3], Rotation.from_matrix(end_transform[:3, :3]), speed=speed)
+    move_to_coordinate(st1[:3, 3], Rotation.from_matrix(st1[:3, :3]), saber_transform=saber_transform, speed=speed)
 
 
 arguments = sys.argv[1:] 
@@ -444,40 +443,51 @@ elif argument == "sab":
     print_current_position()
 
     # v seems to jsut be moving in a weird gripper space, not saber tip
-    move_in_saber_space(saber_transform, (0, 0, 200))
-    time.sleep(2)
-    # rott = Rotation.from_rotvec(np.pi/4*np.array([0, 0, 1]))
-    rott = Rotation.from_rotvec(np.pi/4 * np.array([0, 0, 1]))
-    move_in_saber_space(saber_transform, rot=rott, relative_rot=True)
-    rott = Rotation.from_rotvec(-np.pi/2 * np.array([0, 0, 1]))
-    move_in_saber_space(saber_transform, rot=rott, relative_rot=True, speed=25)
-    rott = Rotation.from_rotvec(np.pi/4 * np.array([0, 0, 1]))
-    move_in_saber_space(saber_transform, rot=rott, relative_rot=True)
-
-    time.sleep(2)
-
-    rott = Rotation.from_rotvec(np.pi/4 * np.array([1, 0, 0]))
-    move_in_saber_space(saber_transform, rot=rott, relative_rot=True)
-    rott = Rotation.from_rotvec(-np.pi/2 * np.array([1, 0, 0]))
-    move_in_saber_space(saber_transform, rot=rott, relative_rot=True, speed=25)
-    rott = Rotation.from_rotvec(np.pi/4 * np.array([1, 0, 0]))
-    move_in_saber_space(saber_transform, rot=rott, relative_rot=True)
-
-    time.sleep(2)
-
-    rott = Rotation.from_rotvec(np.pi/4 * np.array([0, 1, 0]))
-    move_in_saber_space(saber_transform, rot=rott, relative_rot=True)
-    rott = Rotation.from_rotvec(-np.pi/2 * np.array([0, 1, 0]))
-    move_in_saber_space(saber_transform, rot=rott, relative_rot=True, speed=25)
-    rott = Rotation.from_rotvec(np.pi/4 * np.array([0, 1, 0]))
-    move_in_saber_space(saber_transform, rot=rott, relative_rot=True)
-
-    # ^ rotations seem to be about the base, not the tip
-
-    # move_in_saber_space(saber_transform, (0, 200, 0))
+    # move_in_saber_space(saber_transform, (0, 0, 200))
     # time.sleep(2)
-    # move_in_saber_space(saber_transform, (200, 0, 0))
-    print_current_position()
+    # rott = Rotation.from_rotvec(np.pi/4*np.array([0, 0, 1]))
+    # # rott = Rotation.from_matrix(np.array([[1, 0, 0], [0, 1, 0], [0, 0, 1]]))
+    # move_in_saber_space(saber_transform, (0, 0, 200), rot=rott, relative_rot=True) # does not work to both rotate and transform at once
+    # rott = Rotation.from_rotvec(-np.pi/4 * np.array([0, 0, 1]))
+    # # move_in_saber_space(saber_transform, rot=rott, relative_rot=True, speed=10)
+    # # # rott = Rotation.from_matrix(np.array([[1, 0, 0], [0, -1, 0], [0, 0, -1]]))
+    # # rott = Rotation.from_rotvec(0 * np.array([0, 0, 1]))
+    # # rott = Rotation.identity()
+
+    # time.sleep(2)
+
+    # move_to_coordinate((500, 0, 200), speed=100)
+    # move_to_coordinate((500, 0, 200), saber_transform=saber_transform)
+    # ^ this gets stuck on "solving inverse kinematics..."
+
+    # move_in_saber_space(saber_transform, (0, 0, 200))
+    # time.sleep(2)
+    rott = Rotation.from_rotvec(np.pi/4*np.array([0, 0, 1]))
+    rott2 = Rotation.from_rotvec(-np.pi/2*np.array([0, 0, 1]))
+    rott3 = Rotation.from_rotvec(np.pi/2*np.array([0, 0, 1]))
+    rott4 = Rotation.from_rotvec(-np.pi/4*np.array([0, 0, 1]))
+
+    move_in_saber_space(saber_transform, (0, 0, 25))
+    move_in_saber_space(saber_transform, (0, 0, 50), rot=rott, relative_rot=True, speed=25)
+    move_in_saber_space(saber_transform, (0, 0, 50), rot=rott2, relative_rot=True, speed=25)
+    move_in_saber_space(saber_transform, (0, 0, 50), rot=rott3, relative_rot=True, speed=25)
+    move_in_saber_space(saber_transform, (0, 0, 25), rot=rott4, relative_rot=True)
+    
+    rott = Rotation.from_rotvec(np.pi/8*np.array([0, 1, 0]))
+    rott2 = Rotation.from_rotvec(-np.pi/4*np.array([0, 1, 0]))
+
+    move_in_saber_space(saber_transform, (0, 0, 0), rot=rott, relative_rot=True, speed=25)
+    move_in_saber_space(saber_transform, (0, 0, 0), rot=rott2, relative_rot=True, speed=10)
+    move_in_saber_space(saber_transform, (0, 0, 0), rot=rott, relative_rot=True, speed=25)
+
+    rott = Rotation.from_rotvec(np.pi/4*np.array([1, 0, 0]))
+    rott2 = Rotation.from_rotvec(-np.pi/2*np.array([1, 0, 0]))
+
+    move_in_saber_space(saber_transform, (0, 0, 0), rot=rott, relative_rot=True, speed=25)
+    move_in_saber_space(saber_transform, (0, 0, 0), rot=rott2, relative_rot=True, speed=25)
+    move_in_saber_space(saber_transform, (0, 0, 0), rot=rott, relative_rot=True, speed=25)
+
+    # issue was that the moves were near a singularity
 
 
 robot.close()
