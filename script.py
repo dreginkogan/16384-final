@@ -450,7 +450,7 @@ elif argument == "sab":
     time.sleep(2)
     move_in_saber_space(saber_transform, (0, 200, 0)) # z motion is reversed???
     time.sleep(2)
-    move_in_saber_space(saber_transform, (200, 200, 0)) # z motion is reversed???
+    move_in_saber_space(saber_transform, (200, 0, 0)) # z motion is reversed???
     print_current_position()
 
 
