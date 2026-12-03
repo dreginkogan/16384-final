@@ -100,7 +100,7 @@ def trapezoid(n_step, n_pad) -> float:
         return 1-0.5*v*(1-n_step)**2 / n_pad
     return v * (n_step - n_pad/2)
 
-def move_to_coordinate(coord, rot_diff = Rotation.identity(), saber_transform=None, 
+def move_to_coordinate(coord, rot_diff = None, saber_transform=None, 
                        relative = False, rot_relative = False, speed = 50):
     '''
     Moves to a coordinate in a straight line in regards to the base frame.
@@ -123,7 +123,9 @@ def move_to_coordinate(coord, rot_diff = Rotation.identity(), saber_transform=No
     end_pos = init_pos + coord if relative else coord
 
     init_rot = Rotation.from_matrix(transform[:3, :3])
-    end_rot = (init_rot if rot_relative else Rotation.identity()) * rot_diff
+    end_rot = init_rot if rot_diff is None else rot_diff # if it is given, goes to the absolute position
+    end_rot = init_rot*rot_diff if rot_relative else end_rot
+    
     # rot diff and rot relative both not provided -> end_rot = init_rot
     # rot diff provided, rot relative not -> end_rot = rot_diff
     # both provided -> end_rot = init_rot*rot_diff
@@ -383,9 +385,10 @@ elif argument=="calibrate":
 elif argument == "mot":
     home()
 
-    print_current_position()
-    move_to_coordinate((500, 0, 0))
-    print_current_position()
+    R2 = np.array([[0, 1, 0], [1, 0, 0], [0, 0, -1]])
+    move_to_coordinate((500, -150, 250), rot_diff=Rotation.from_matrix(R2))
+
+    home()
 
 
 robot.close()
