@@ -392,7 +392,7 @@ elif argument=="vizplane":
     plane = np.append(np.real(plane_v), -d)
 
     detector.draw_plane(plane/1000, center=com/1000)
-
+    robot.register_visualizer(detector)
     input("enter")
     robot.close()
 
