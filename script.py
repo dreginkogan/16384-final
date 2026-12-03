@@ -205,8 +205,8 @@ def detect(detector, color):
 
     T = return_transforms(robot.joint_values)[-1]
 
-    d1 = np.absolute(T[:3, 3] - r1)
-    d2 = np.absolute(T[:3, 3] - r2)
+    d1 = np.absolute(np.linalg.norm(T[:3, 3] - r1))
+    d2 = np.absolute(np.linalg.norm(T[:3, 3] - r2))
 
     if d1>d2:
         return r1, r2
