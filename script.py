@@ -357,7 +357,7 @@ elif argument=="calibrate":
 
     # holding 
     R1 = np.array([[1, 0, 0], [0, -1, 0], [0, 0, -1]])
-    move_to_coordinate((500, 0, 250), rot_diff=Rotation.from_matrix(R1))
+    move_to_coordinate((400, 0, 250), rot_diff=Rotation.from_matrix(R1))
 
     pos1_tip, pos1_base = detect(detector, color)
     p1_t = np.mean(pos1_tip, axis=0)
@@ -365,7 +365,7 @@ elif argument=="calibrate":
 
     R2 = np.array([[0, 1, 0], [1, 0, 0], [0, 0, -1]])
     # move_between_points(np.array([250, -150, 0]), Rotation.from_matrix(R2), kinematic_parameters, speed=0.5)
-    move_to_coordinate((500, -150, 250), rot_diff=Rotation.from_matrix(R2))
+    move_to_coordinate((400, -150, 250), rot_diff=Rotation.from_matrix(R2))
 
     pos2_tip, pos2_base = detect(detector, color)
     p2_t = np.mean(pos2_tip, axis=0)
@@ -373,7 +373,7 @@ elif argument=="calibrate":
 
     R3 = np.array([[0, 0, 1], [0, -1, 0], [1, 0, 0]])
     # # # move_between_points(np.array([0, 0, -150]), Rotation.from_matrix(R3), kinematic_parameters, speed=0.5, absRot=True)
-    move_to_coordinate((500, 0, 100), rot_diff=Rotation.from_matrix(R3))
+    move_to_coordinate((400, 0, 100), rot_diff=Rotation.from_matrix(R3))
 
     pos3_tip, pos3_base = detect(detector, color)
     p3_t = np.mean(pos3_tip, axis=0)
