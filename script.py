@@ -419,9 +419,9 @@ elif argument=="calibrate":
     p3_t = np.mean(pos3_tip, axis=0)
     p3_b = np.mean(pos3_base, axis=0)
 
-    saber_transform1 = gripper_to_saber(p1_b, p1_t, q1, kinematic_parameters)
-    saber_transform2 = gripper_to_saber(p2_b, p2_t, q2, kinematic_parameters)
-    saber_transform3 = gripper_to_saber(p3_b, p3_t, q3, kinematic_parameters)
+    saber_transform1 = gripper_to_saber(p1_b, p1_t, q1)
+    saber_transform2 = gripper_to_saber(p2_b, p2_t, q2)
+    saber_transform3 = gripper_to_saber(p3_b, p3_t, q3)
 
     saber_transform = np.eye(4)
     saber_transform[:3, :3] = Rotation.from_matrix([saber_transform1[:3, :3],
