@@ -204,7 +204,7 @@ def transform_inv(trans):
 
 def gripper_to_saber(base_point, tip_point, q):
 
-    saber_point_diff = tip_point - base_point
+    saber_point_diff = -(tip_point - base_point)
     distance = np.linalg.norm(saber_point_diff)
     z_axis = saber_point_diff/distance
 
@@ -446,8 +446,9 @@ elif argument == "sab":
     print_current_position()
 
     # v seems to jsut be moving in a weird gripper space, not saber tip
-    move_in_saber_space(saber_transform, (200, 0, 0)) # x is reversed???
+    move_in_saber_space(saber_transform, (0, 0, -200)) # z motion is reversed???
     time.sleep(2)
+    move_in_saber_space(saber_transform, (0, 200, 0)) # z motion is reversed???
     print_current_position()
 
 
