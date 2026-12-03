@@ -538,19 +538,22 @@ elif argument == "thing":
     temp_com = np.array([0.64435942, 0.00059576, 0.22391391]) # seems to be in meters
     detector.draw_plane(temp_plane, center=temp_com)
 
-    input("press enter to close")
-
     # find one point, and another then move between them
     # # randomly find a point after some x distance on the plane, and then a second one 300 mm away, then do slerp sideways
     # then do a slerp motion
     vel = move_to_coordinate((300,0,100))
+    vel = move_to_coordinate((300,200,100))
 
     time = np.arange(0, vel.size) * 1/rate
 
     plt.plot(time, vel)
+    plt.xlabel("Time (s)")
+    plt.ylabel("Velocity (mm/s)")
     plt.grid()
     plt.show()
 
+
+    input("press enter to close")
 
     # gather speed data at the same time and plot it 
 
