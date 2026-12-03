@@ -271,7 +271,6 @@ def move_in_saber_space(saber_transform, rel_coord=(0,0,0), rot=None, speed=50, 
 def detect_plane(detector, color):
     robot.register_visualizer(detector)
 
-    home()
     points = np.zeros((100, 2, 3))
 
     for i in range(1, 101):
@@ -303,9 +302,7 @@ def detect_plane(detector, color):
     d = np.dot(np.real(plane_v), com)
     plane = np.append(np.real(plane_v), -d)
 
-    detector.draw_plane(plane, center=com)
-
-    return plane
+    return plane, com
 
 
 arguments = sys.argv[1:] 
@@ -524,7 +521,10 @@ elif argument == "thing":
     print_current_position()
 
     input("press enter when you are ready to draw plane")
-    plane = detect_plane(detector, "green")
+    plane, com = detect_plane(detector, "green")
+    detector.draw_plane(plane, center=com)
     print(plane)
+
+    input("press enter to close")
 
 robot.close()
