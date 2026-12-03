@@ -405,7 +405,7 @@ elif argument=="calibrate":
     p3_t = np.mean(pos3_tip, axis=0)
     p3_b = np.mean(pos3_base, axis=0)
 
-    np.savetxt("saber_trasnform.csv", saber_transform, delimiter=",")
+    np.savetxt("saber_transform.csv", saber_transform, delimiter=",")
     home()
 
 elif argument == "mot":
