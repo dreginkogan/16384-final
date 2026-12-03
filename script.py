@@ -268,6 +268,45 @@ def move_in_saber_space(saber_transform, rel_coord=(0,0,0), rot=None, speed=50, 
 
     move_to_coordinate(st1[:3, 3], Rotation.from_matrix(st1[:3, :3]), saber_transform=saber_transform, speed=speed)
 
+def detect_plane(detector, color):
+    robot.register_visualizer(detector)
+
+    home()
+    points = np.zeros((100, 2, 3))
+
+    for i in range(1, 101):
+        reading = detector.query(color)
+        points[i-1] = reading
+        time.sleep(2/100)
+
+    # vstack both base and tip points
+    points = np.vstack((points[:, 0, :], points[:, 1, :]))
+
+    # need to remove nan values actually
+    points = points[~np.isnan(points).any(axis=1)] #* 1000
+
+    # find centroid of all the points
+    com = np.sum(points, axis=0)/len(points)
+
+    # move com to origin
+    q = points-com
+
+    # find 3x3 matrix
+    Q = np.dot(q.T, q)
+
+    # find eigenvalues and eigenvectors
+    la, vectors = np.linalg.eig(Q)
+
+    # find eigenvector of smallest eigenvalue
+    plane_v = vectors.T[np.argmin(la)]
+    
+    d = np.dot(np.real(plane_v), com)
+    plane = np.append(np.real(plane_v), -d)
+
+    detector.draw_plane(plane, center=com)
+
+    return plane
+
 
 arguments = sys.argv[1:] 
 
@@ -477,3 +516,15 @@ elif argument == "sab":
     move_in_saber_space(saber_transform, (0, 0, 0), rot=rott, relative_rot=True, speed=5)
 
     # issue was that the moves were near a singularity
+
+elif argument == "thing":
+    detector = LightsaberDetector()
+
+    home()
+    print_current_position()
+
+    input("press enter when you are ready to draw plane")
+    plane = detect_plane(detector, "green")
+    print(plane)
+
+robot.close()
