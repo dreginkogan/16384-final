@@ -368,7 +368,7 @@ elif argument=="vizplane":
     points = np.vstack((points[:, 0, :], points[:, 1, :]))
 
     # need to remove nan values actually
-    points = points[~np.isnan(points).any(axis=1)] * 1000
+    points = points[~np.isnan(points).any(axis=1)] #* 1000
 
     # find centroid of all the points
     com = np.sum(points, axis=0)/len(points)
@@ -391,8 +391,7 @@ elif argument=="vizplane":
     d = np.dot(np.real(plane_v), com)
     plane = np.append(np.real(plane_v), -d)
 
-    detector.draw_plane(plane/1000, center=com/1000)
-    robot.register_visualizer(detector)
+    detector.draw_plane(plane, center=com)
     input("enter")
     robot.close()
 
