@@ -254,7 +254,7 @@ robot.show()
 
 # calculate saber transform, if it exists
 saber_transform = np.genfromtxt("lightsaber_calibration_data.csv", delimiter=',')
-
+print(saber_transform.shape)
 
 
 
