@@ -628,8 +628,8 @@ elif argument == "parry":
 
     input("press enter when ready")
 
-    move_to_coordinate(ta_center, saber_transform=saber_transform, speed=30)
-    move_in_saber_space(saber_transform, (0, 0, 20))
+    move_to_coordinate(ta_center, saber_transform=saber_transform, speed=100)
+    move_in_saber_space(saber_transform, (0, 0, 100), speed=60)
 
     pass
 
