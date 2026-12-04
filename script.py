@@ -537,12 +537,12 @@ elif argument == "flourish":
     # issue was that the moves were near a singularity
 
 elif argument == "trajectory":
-    # detector = LightsaberDetector()
+    detector = LightsaberDetector()
 
     home()
     print_current_position()
 
-    # input("press enter when you are ready to draw plane")
+    input("press enter when you are ready to draw plane")
     # plane, com = detect_plane(detector, "green")
 
     # temporary plane, just for testing
@@ -551,7 +551,7 @@ elif argument == "trajectory":
     # need to make sure plane is actually reachable and stuff
 
     
-    # detector.draw_plane(plane, center=com) # still in meters
+    detector.draw_plane(plane, center=com) # still in meters
 
 
     plane_normal = plane[:3]/np.linalg.norm(plane[:3])
@@ -567,9 +567,6 @@ elif argument == "trajectory":
 
     print(p1)
     print(p2)
-
-    # probably better to not try to be normal
-    # rotttt = Rotation.from_matrix(np.column_stack([np.cross(dir_vec, plane_normal), dir_vec, plane_normal])) # finding the orientation for the saber to be in
 
     vel = move_to_coordinate(p2, saber_transform=saber_transform) # move tip to point 1
     vel = np.append(vel, move_to_coordinate(p1, saber_transform=saber_transform))
