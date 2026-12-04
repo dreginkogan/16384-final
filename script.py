@@ -563,7 +563,7 @@ elif argument == "trajectory":
     if plane_normal@com <0: plane_normal = -plane_normal # make sure plane normal points away from robot
 
     # find two points
-    dir_vec = np.array([0, 0, 1]) - plane_normal[1]*plane_normal # direction vector connecting two points
+    dir_vec = np.array([0, 0, 1]) - plane_normal[2]*plane_normal # direction vector connecting two points
     dir_vec = dir_vec/np.linalg.norm(dir_vec)
 
     p1 = com-150*dir_vec
