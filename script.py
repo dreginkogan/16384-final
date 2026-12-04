@@ -503,7 +503,7 @@ elif argument == "mot":
 
 elif argument == "home":
     home()
-    
+
 elif argument == "flourish":
     home()
     print_current_position()
@@ -546,11 +546,11 @@ elif argument == "trajectory":
     print_current_position()
 
     input("press enter when you are ready to draw plane")
-    # plane, com = detect_plane(detector, "green")
+    plane, com = detect_plane(detector, "green")
 
     # temporary plane, just for testing
-    plane = np.array([0.69173041, 0.50249075, 0.51866375, -0.56215839])
-    com = np.array([0.50035942, 0.00059576, 0.12391391]) # seems to be in meters
+    # plane = np.array([0.69173041, 0.50249075, 0.51866375, -0.56215839])
+    # com = np.array([0.45035942, 0.00059576, 0.12391391]) # seems to be in meters
     # need to make sure plane is actually reachable and stuff
 
     
