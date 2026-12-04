@@ -547,6 +547,7 @@ elif argument == "trajectory":
 
     input("press enter when you are ready to draw plane")
     plane, com = detect_plane(detector, "green")
+    detector.query("red")
 
     # temporary plane, just for testing
     # plane = np.array([0.69173041, 0.50249075, 0.51866375, -0.56215839])
@@ -577,8 +578,8 @@ elif argument == "trajectory":
     rott = Rotation.from_rotvec(np.pi/4*np.array([1, 0, 0]))
     rott2 = Rotation.from_rotvec(-np.pi/2*np.array([1, 0, 0]))
     
-    vel = np.append(vel, move_in_saber_space(saber_transform, rot=rott, relative_rot=True, speed=5))
-    vel = np.append(vel, move_in_saber_space(saber_transform, rot=rott2, relative_rot=True, speed=5))
+    vel = np.append(vel, move_in_saber_space(saber_transform, (1, 1, 1),rot=rott, relative_rot=True, speed=0.5))
+    vel = np.append(vel, move_in_saber_space(saber_transform, (-1, -1, -1),rot=rott2, relative_rot=True, speed=0.5))
 
     time = np.arange(0, vel.size) * 1/rate
 
