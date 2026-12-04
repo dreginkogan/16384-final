@@ -611,7 +611,7 @@ elif argument == "stab":
     home()
 
 elif argument == "parry":
-    detector = None
+    detector = LightsaberDetector()
     # just move the midpoints of the two sabers together
 
     # move lightsaber tip to midpoint and then move it forward half the saber's length
