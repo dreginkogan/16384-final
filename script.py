@@ -501,6 +501,9 @@ elif argument == "mot":
     R2 = np.array([[0, 1, 0], [1, 0, 0], [0, 0, -1]])
     move_to_coordinate((500, 0, 250), rot_diff=Rotation.from_matrix(R2))
 
+elif argument == "home":
+    home()
+    
 elif argument == "flourish":
     home()
     print_current_position()
