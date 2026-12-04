@@ -628,9 +628,11 @@ elif argument == "parry":
 
     input("press enter when ready")
 
-    move_to_coordinate(ta_center+(100, 75, 0), saber_transform=saber_transform, speed=100)
-    move_in_saber_space(saber_transform, (0, 100, 0), speed=60)
+    move_to_coordinate(ta_center+(125, 75, 0), saber_transform=saber_transform, speed=100)
+    move_in_saber_space(saber_transform, (0, 200, 0), speed=150)
+    time.sleep()
 
-    pass
+    home()
+
 
 robot.close()
