@@ -579,11 +579,15 @@ elif argument == "trajectory":
     rott2 = Rotation.from_rotvec(-np.pi/2*np.array([1, 0, 0]))
     rott3 = Rotation.from_rotvec(np.pi/4*np.array([0, 1, 0]))
     rott4 = Rotation.from_rotvec(-np.pi/4*np.array([0, 1, 0]))
+    rott5 = Rotation.from_rotvec(-np.pi/4*np.array([1, 0, 0]))
+
+
     
     vel = np.append(vel, move_in_saber_space(saber_transform, (1, 1, 1),rot=rott, relative_rot=True, speed=0.5))
     vel = np.append(vel, move_in_saber_space(saber_transform, (-1, -1, -1),rot=rott2, relative_rot=True, speed=0.5))
-    vel = np.append(vel, move_in_saber_space(saber_transform, (1, 1, 1),rot=rott3, relative_rot=True, speed=0.5))
-    vel = np.append(vel, move_in_saber_space(saber_transform, (-1, -1, -1),rot=rott4, relative_rot=True, speed=0.5))
+    vel = np.append(vel, move_in_saber_space(saber_transform, (1, 1, 1),rot=rott4, relative_rot=True, speed=0.5))
+    vel = np.append(vel, move_in_saber_space(saber_transform, (-1, -1, -1),rot=rott3, relative_rot=True, speed=0.5))
+    vel = np.append(vel, move_in_saber_space(saber_transform, (1, 1, 1),rot=rott5, relative_rot=True, speed=0.5))
 
     time = np.arange(0, vel.size) * 1/rate
 
