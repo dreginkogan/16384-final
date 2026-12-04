@@ -612,6 +612,7 @@ elif argument == "stab":
 
 elif argument == "parry":
     detector = LightsaberDetector()
+    robot.register_visualizer(detector)
     # just move the midpoints of the two sabers together
 
     # move lightsaber tip to midpoint and then move it forward half the saber's length
