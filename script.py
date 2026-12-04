@@ -630,7 +630,7 @@ elif argument == "parry":
 
     move_to_coordinate(ta_center+(125, 75, 0), saber_transform=saber_transform, speed=100)
     move_in_saber_space(saber_transform, (0, 200, 0), speed=150)
-    time.sleep()
+    time.sleep(0.5)
 
     home()
 
