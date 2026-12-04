@@ -622,7 +622,8 @@ elif argument == "parry":
     print(p1)
     print(p2)
 
-    ta_center = np.mean(p1, p2)
+    ta_center = (p1 + p2)/2
+    print(ta_center)
 
     input("press enter when ready")
 
