@@ -102,8 +102,56 @@ def trapezoid(n_step, n_pad) -> float:
         return 1-0.5*v*(1-n_step)**2 / n_pad
     return v * (n_step - n_pad/2)
 
+def trapezoid2(n_step, n_pad) -> float:
+    """
+    servo's velocity is influenced by the distance between different positions,
+    this function returns the necessary setpoints to achieve a velocity acceleration profile
+
+    arguments:
+        n_step: normalized step, ranges from (0, 1]
+        n_pad: the padding in which the arm accelerates,
+    """
+
+    # need to make it so i can give it a desired accel/decel velocity
+
+    v = 1/(1-n_pad)
+
+    return 0.5 * v * n_step * n_step / n_pad
+
+def trapezoid3(n_step, n_pad) -> float:
+    """
+    servo's velocity is influenced by the distance between different positions,
+    this function returns the necessary setpoints to achieve a velocity acceleration profile
+
+    arguments:
+        n_step: normalized step, ranges from (0, 1]
+        n_pad: the padding in which the arm accelerates,
+    """
+
+    # need to make it so i can give it a desired accel/decel velocity
+
+    v = 1/(1-n_pad)
+
+    return 1-0.5*v*(1-n_step)**2 / n_pad
+
+def trapezoid4(n_step, n_pad) -> float:
+    """
+    servo's velocity is influenced by the distance between different positions,
+    this function returns the necessary setpoints to achieve a velocity acceleration profile
+
+    arguments:
+        n_step: normalized step, ranges from (0, 1]
+        n_pad: the padding in which the arm accelerates,
+    """
+
+    # need to make it so i can give it a desired accel/decel velocity
+
+    v = 1/(1-n_pad)
+
+    return v * (n_step - n_pad/2)
+
 def move_to_coordinate(coord, rot_diff = None, saber_transform=None, 
-                       relative = False, rot_relative = False, speed = 50):
+                       relative = False, rot_relative = False, speed = 50, eughhh=None):
     '''
     Moves to a coordinate in a straight line in regards to the base frame.
 
@@ -141,15 +189,19 @@ def move_to_coordinate(coord, rot_diff = None, saber_transform=None,
     joint_values = np.zeros((steps+1, 7))
     joint_values[0] = robot.joint_values
     print("solving inverse kinematics...")
-    pos = np.zeros(steps)
-    vel = np.zeros(steps)
     for i in range(1, steps+1):
-        step_size = trapezoid(i/steps, 0.25)
+        if eughhh == 2:
+            step_size = trapezoid2(i/steps, 0.25)
+        elif eughhh == 3:
+            step_size = trapezoid3(i/steps, 0.25)
+        elif eughhh == 4:
+            step_size = trapezoid4(i/steps, 0.25)
+        else:
+            step_size = trapezoid(i/steps, 0.25)
         joint_values[i, :] = inv_kin(init_pos + step_size*(end_pos-init_pos), slerp(step_size).as_matrix(), joint_values[i-1, :], saber_transform)
-        pos[i-1] = np.linalg.norm(init_pos + step_size*(end_pos-init_pos))
-
-    for k in range(1, steps):
-        vel[k-1]=(pos[k]-pos[k-1])*rate
+    
+    gripper_pos = np.array([return_transforms(q)[-1, :3, 3] for q in joint_values])
+    gripper_vel = np.linalg.norm(np.diff(gripper_pos, axis=0), axis=1) * rate #mm/s
     
     robot.servo_joints(joint_values[0])
     period = 1/rate
@@ -164,7 +216,7 @@ def move_to_coordinate(coord, rot_diff = None, saber_transform=None,
         else:
             print("huh")
 
-    return vel
+    return gripper_vel
 
 def inv_kin(pos_target, rot_target, q, saber_transform = None, iters = 10000, p_tolerance=0.05, r_tolerance=0.001, rot_weight=100):
     # still doesnt account for joint limits
@@ -216,13 +268,10 @@ def detect(detector, color):
     d1 = np.absolute(np.linalg.norm(T[:3, 3] - r1))
     d2 = np.absolute(np.linalg.norm(T[:3, 3] - r2))
 
-    if d1>d2:
+    if d1>d2: # whichever point is cloer to the gripper is the base
         return r1, r2
     else:
         return r2, r1
-
-    # a bit easier to work in mm idk
-    return tip_points, base_points
 
 def transform_inv(trans):
     tf = RigidTransform.from_matrix(trans)
@@ -257,9 +306,10 @@ def home():
     # move_to_coordinate((200, 0, 0), rot_diff=Rotation.from_matrix(R1))
     robot.set_joint_targets(np.zeros(7))
 
-def move_in_saber_space(saber_transform, rel_coord=(0,0,0), rot=None, speed=50, relative_rot=False):
+def move_in_saber_space(saber_transform, rel_coord=(0,0,0), rot=None, speed=50, relative_rot=False, eughhh=None):
     # rel rot is a Rotation instance
     # saber transform should be endeff to saber
+    #eughh is for smooth flourish stuff
 
     gripper_transform = return_transforms(robot.joint_values)[-1]
     print(gripper_transform)
@@ -274,7 +324,7 @@ def move_in_saber_space(saber_transform, rel_coord=(0,0,0), rot=None, speed=50, 
     st1[:3, :3] = st0[:3, :3] if rot is None else rot.as_matrix()  # if given, goes to the absolute orientation
     st1[:3, :3] = st0[:3, :3] @ rot.as_matrix() if relative_rot else st1[:3, :3]
 
-    vel = move_to_coordinate(st1[:3, 3], Rotation.from_matrix(st1[:3, :3]), saber_transform=saber_transform, speed=speed) # returns as a flat 0 line
+    vel = move_to_coordinate(st1[:3, 3], Rotation.from_matrix(st1[:3, :3]), saber_transform=saber_transform, speed=speed, eughhh=eughhh)
     return vel
 
 def detect_plane(detector, color):
@@ -332,55 +382,16 @@ saber_transform = np.genfromtxt("saber_transform.csv", delimiter=',')
 # ^ this is endeff to saber
 
 if argument == "help":
-    print("hi")
-elif argument == "m1":
-    # milestone 1
-    move_between_points(np.array([100, 0, 0]), Rotation.identity(), kinematic_parameters, speed=0.3)
-    print(np.round(get_position(robot.joint_values, kinematic_parameters)-init_pos))
+    print(" =-=-=- ARGUMENTS -=-=-= ")
+    print("     grasp: pick up saber from extrusion")
+    print("     release: lets go of saber")
+    print("     calibrate: calibrates saber transform")
+    print("     trajectory: moves saber tip between two pts and then slerps")
+    print("     stab: moves the saber forward on its z axis")
+    print("     flourish: does a thingamabob")
+    print("     parry: parrys the TA's saber")
+    print(" =-=-=-=-=-=-=-=-=-=-=-= ")
 
-    move_between_points(np.array([0, 100, 0]), Rotation.identity(), kinematic_parameters, speed=0.3)
-    print(np.round(get_position(robot.joint_values, kinematic_parameters)-init_pos))
-
-    move_between_points(np.array([0, 0, 100]), Rotation.identity(), kinematic_parameters, speed=0.3)
-    print(np.round(get_position(robot.joint_values, kinematic_parameters)-init_pos))
-elif argument == "m2invkintest":
-    # move_between_points(np.array([-100, 0, 0]), Rotation.identity(), kinematic_parameters, speed=0.3)
-
-
-    R1 = np.array([[1, 0, 0], [0, -1, 0], [0, 0, -1]])
-    move_between_points(np.array([500, 0, 0])-init_pos, Rotation.from_matrix(R1), kinematic_parameters, speed=0.5, absRot=True)
-    print(np.round(get_position(robot.joint_values, kinematic_parameters)))
-
-    R2 = np.array([[0, 0, 1], [0, -1, 0], [1, 0, 0]])
-    move_between_points(np.array([100, 0, 300]), Rotation.from_matrix(R2), kinematic_parameters, speed=0.5, absRot=True)
-    print(np.round(get_position(robot.joint_values, kinematic_parameters)))
-
-    R3 = np.array([[0, 1, 0], [0, 0, 1], [1, 0, 0]])
-    move_between_points(np.array([-200, 200, -50]), Rotation.from_matrix(R3), kinematic_parameters, speed=0.5, absRot=True)
-    print(np.round(get_position(robot.joint_values, kinematic_parameters)))
-elif argument=="m2":
-    detector = LightsaberDetector()
-    robot.register_visualizer(detector)
-
-    R1 = np.array([[1, 0, 0], [0, -1, 0], [0, 0, -1]])
-    move_between_points(np.array([300, 0, 0])-init_pos, Rotation.from_matrix(R1), kinematic_parameters, speed=0.5, absRot=True)
-    
-    ends1 = detector.query("red")
-    print(ends1)
-
-    R2 = np.array([[0, 1, 0], [-1, 0, 0], [0, 0, 1]])
-    move_between_points(np.array([250, -150, 200]), Rotation.from_matrix(R2), kinematic_parameters, speed=0.3)
-
-    ends2 = detector.query("red")
-    print(ends2)
-
-    R3 = np.array([[0, 0, 1], [0, -1, 0], [1, 0, 0]])
-    move_between_points(np.array([0, 0, -150]), Rotation.from_matrix(R3), kinematic_parameters, speed=0.3, absRot=True)
-
-    ends3 = detector.query("red")
-    print(ends3)
-elif argument=="home":
-    home()
 elif argument=="grasp":
     home()
     input("done homing, press enter to run")
@@ -490,7 +501,7 @@ elif argument == "mot":
     R2 = np.array([[0, 1, 0], [1, 0, 0], [0, 0, -1]])
     move_to_coordinate((500, 0, 250), rot_diff=Rotation.from_matrix(R2))
 
-elif argument == "sab":
+elif argument == "flourish":
     home()
     print_current_position()
 
@@ -501,51 +512,71 @@ elif argument == "sab":
 
     move_to_coordinate((350, 0, 100))
 
-    move_in_saber_space(saber_transform, (0, 0, 25))
-    move_in_saber_space(saber_transform, (0, 0, 50), rot=rott, relative_rot=True, speed=10)
-    move_in_saber_space(saber_transform, (0, 0, 50), rot=rott2, relative_rot=True, speed=10)
-    move_in_saber_space(saber_transform, (0, 0, 50), rot=rott3, relative_rot=True, speed=10)
-    move_in_saber_space(saber_transform, (0, 0, 25), rot=rott4, relative_rot=True, speed=10)
+    move_in_saber_space(saber_transform, (0, 0, 25), eughhh=2)
+    move_in_saber_space(saber_transform, (0, 0, 50), rot=rott, relative_rot=True, speed=15, eughhh=4)
+    move_in_saber_space(saber_transform, (0, 0, 50), rot=rott2, relative_rot=True, speed=15, eughhh=4)
+    move_in_saber_space(saber_transform, (0, 0, 50), rot=rott3, relative_rot=True, speed=15, eughhh=4)
+    move_in_saber_space(saber_transform, (0, 0, 25), rot=rott4, relative_rot=True, speed=15, eughhh=3)
     
-    rott = Rotation.from_rotvec(np.pi/8*np.array([0, 1, 0]))
-    rott2 = Rotation.from_rotvec(-np.pi/4*np.array([0, 1, 0]))
+    # rott = Rotation.from_rotvec(np.pi/8*np.array([0, 1, 0]))
+    # rott2 = Rotation.from_rotvec(-np.pi/4*np.array([0, 1, 0]))
 
-    move_in_saber_space(saber_transform, (0, 0, 0), rot=rott, relative_rot=True, speed=5)
-    move_in_saber_space(saber_transform, (0, 0, 0), rot=rott2, relative_rot=True, speed=5)
-    move_in_saber_space(saber_transform, (0, 0, 0), rot=rott, relative_rot=True, speed=5)
+    # move_in_saber_space(saber_transform, (0, 0, -10), rot=rott, relative_rot=True, speed=10)
+    # move_in_saber_space(saber_transform, (0, 0, -25), rot=rott2, relative_rot=True, speed=10)
+    # move_in_saber_space(saber_transform, (0, 0, -10), rot=rott, relative_rot=True, speed=10)
 
-    rott = Rotation.from_rotvec(np.pi/4*np.array([1, 0, 0]))
-    rott2 = Rotation.from_rotvec(-np.pi/2*np.array([1, 0, 0]))
+    # rott = Rotation.from_rotvec(np.pi/4*np.array([1, 0, 0]))
+    # rott2 = Rotation.from_rotvec(-np.pi/2*np.array([1, 0, 0]))
 
-    move_in_saber_space(saber_transform, (0, 0, 0), rot=rott, relative_rot=True, speed=5)
-    move_in_saber_space(saber_transform, (0, 0, 0), rot=rott2, relative_rot=True, speed=5)
-    move_in_saber_space(saber_transform, (0, 0, 0), rot=rott, relative_rot=True, speed=5)
+    # move_in_saber_space(saber_transform, (0, 0, -10), rot=rott, relative_rot=True, speed=10)
+    # move_in_saber_space(saber_transform, (0, 0, -25), rot=rott2, relative_rot=True, speed=10)
+    # move_in_saber_space(saber_transform, (0, 0, -10), rot=rott, relative_rot=True, speed=10)
+
+    home()
 
     # issue was that the moves were near a singularity
 
-elif argument == "thing":
-    detector = LightsaberDetector()
+elif argument == "trajectory":
+    # detector = LightsaberDetector()
 
     home()
     print_current_position()
 
-    input("press enter when you are ready to draw plane")
+    # input("press enter when you are ready to draw plane")
     # plane, com = detect_plane(detector, "green")
-    # detector.draw_plane(plane, center=com)
-    # print(plane)
-    # print(com)
 
-    temp_plane = np.array([0.69173041, 0.50249075, 0.51866375, -0.56215839])
-    temp_com = np.array([0.64435942, 0.00059576, 0.22391391]) # seems to be in meters
-    detector.draw_plane(temp_plane, center=temp_com)
+    # temporary plane, just for testing
+    plane = np.array([0.69173041, 0.50249075, 0.51866375, -0.56215839])
+    com = np.array([0.50035942, 0.00059576, 0.12391391]) # seems to be in meters
+    # need to make sure plane is actually reachable and stuff
 
-    # find one point, and another then move between them
-    # # randomly find a point after some x distance on the plane, and then a second one 300 mm away, then do slerp sideways
-    # then do a slerp motion
+    
+    # detector.draw_plane(plane, center=com) # still in meters
+
+
+    plane_normal = plane[:3]/np.linalg.norm(plane[:3])
+    com *= 1000 # convert to mm
+    if plane_normal@com <0: plane_normal = -plane_normal # make sure plane normal points away from robot
+
+    # find two points
+    dir_vec = np.array([0, 1, 0]) - plane_normal[1]*plane_normal # direction vector connecting two points
+    dir_vec = dir_vec/np.linalg.norm(dir_vec)
+
+    p1 = com-150*dir_vec
+    p2 = com+150*dir_vec # they are 300mm away
+
+    print(p1)
+    print(p2)
+
+    # probably better to not try to be normal
+    # rotttt = Rotation.from_matrix(np.column_stack([np.cross(dir_vec, plane_normal), dir_vec, plane_normal])) # finding the orientation for the saber to be in
+
+    vel = move_to_coordinate(p2, saber_transform=saber_transform) # move tip to point 1
+    vel = np.append(vel, move_to_coordinate(p1, saber_transform=saber_transform))
+
     rott = Rotation.from_rotvec(np.pi/4*np.array([1, 0, 0]))
     rott2 = Rotation.from_rotvec(-np.pi/2*np.array([1, 0, 0]))
     
-    vel = move_to_coordinate((300,0,100))
     vel = np.append(vel, move_in_saber_space(saber_transform, rot=rott, relative_rot=True, speed=5))
     vel = np.append(vel, move_in_saber_space(saber_transform, rot=rott2, relative_rot=True, speed=5))
 
@@ -553,13 +584,42 @@ elif argument == "thing":
 
     plt.plot(time, vel)
     plt.xlabel("Time (s)")
-    plt.ylabel("Velocity (mm/s)")
+    plt.ylabel("Gripper Velocity (mm/s)")
     plt.grid()
     plt.show()
-
+    # speed only properly works for direct linear motions, not rotations
 
     input("press enter to close")
 
-    # gather speed data at the same time and plot it 
+elif argument == "stab":
+    # this is easy
+    home()
+    move_to_coordinate((350, 0, 100))
+    time.sleep(1)
+    move_in_saber_space(saber_transform, (0, 0, 100), speed=200)
+    move_in_saber_space(saber_transform, (0, 0, -100))
+    time.sleep(1)
+    home()
+
+elif argument == "parry":
+    detector = None
+    # just move the midpoints of the two sabers together
+
+    # move lightsaber tip to midpoint and then move it forward half the saber's length
+    home()
+
+    p1, p2 = detect(detector, "green")
+
+    print(p1)
+    print(p2)
+
+    ta_center = np.mean(p1, p2)
+
+    input("press enter when ready")
+
+    move_to_coordinate(ta_center, saber_transform=saber_transform)
+    move_in_saber_space((0, 0, 20))
+
+    pass
 
 robot.close()
