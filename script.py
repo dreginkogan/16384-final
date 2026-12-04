@@ -539,7 +539,7 @@ elif argument == "flourish":
 
     # issue was that the moves were near a singularity
 
-elif argument == "trajectory":
+elif argument == "trajectory": # works
     detector = LightsaberDetector()
 
     home()
@@ -605,8 +605,8 @@ elif argument == "stab":
     home()
     move_to_coordinate((350, 0, 100))
     time.sleep(1)
-    move_in_saber_space(saber_transform, (0, 0, 100), speed=200)
-    move_in_saber_space(saber_transform, (0, 0, -100))
+    move_in_saber_space(saber_transform, (0, 0, 200), speed=200)
+    move_in_saber_space(saber_transform, (0, 0, -200))
     time.sleep(1)
     home()
 
