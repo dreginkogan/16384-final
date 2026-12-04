@@ -146,7 +146,7 @@ def move_to_coordinate(coord, rot_diff = None, saber_transform=None,
     for i in range(1, steps+1):
         step_size = trapezoid(i/steps, 0.25)
         joint_values[i, :] = inv_kin(init_pos + step_size*(end_pos-init_pos), slerp(step_size).as_matrix(), joint_values[i-1, :], saber_transform)
-        pos[i-1] = step_size*(np.linalg.norm(end_pos-init_pos))
+        pos[i-1] = np.linalg.norm(init_pos + step_size*(end_pos-init_pos))
 
     for k in range(1, steps):
         vel[k-1]=(pos[k]-pos[k-1])*rate
@@ -274,7 +274,7 @@ def move_in_saber_space(saber_transform, rel_coord=(0,0,0), rot=None, speed=50, 
     st1[:3, :3] = st0[:3, :3] if rot is None else rot.as_matrix()  # if given, goes to the absolute orientation
     st1[:3, :3] = st0[:3, :3] @ rot.as_matrix() if relative_rot else st1[:3, :3]
 
-    vel = move_to_coordinate(st1[:3, 3], Rotation.from_matrix(st1[:3, :3]), saber_transform=saber_transform, speed=speed)
+    vel = move_to_coordinate(st1[:3, 3], Rotation.from_matrix(st1[:3, :3]), saber_transform=saber_transform, speed=speed) # returns as a flat 0 line
     return vel
 
 def detect_plane(detector, color):
