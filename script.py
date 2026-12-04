@@ -274,7 +274,8 @@ def move_in_saber_space(saber_transform, rel_coord=(0,0,0), rot=None, speed=50, 
     st1[:3, :3] = st0[:3, :3] if rot is None else rot.as_matrix()  # if given, goes to the absolute orientation
     st1[:3, :3] = st0[:3, :3] @ rot.as_matrix() if relative_rot else st1[:3, :3]
 
-    move_to_coordinate(st1[:3, 3], Rotation.from_matrix(st1[:3, :3]), saber_transform=saber_transform, speed=speed)
+    vel = move_to_coordinate(st1[:3, 3], Rotation.from_matrix(st1[:3, :3]), saber_transform=saber_transform, speed=speed)
+    return vel
 
 def detect_plane(detector, color):
     robot.register_visualizer(detector)
@@ -541,8 +542,12 @@ elif argument == "thing":
     # find one point, and another then move between them
     # # randomly find a point after some x distance on the plane, and then a second one 300 mm away, then do slerp sideways
     # then do a slerp motion
+    rott = Rotation.from_rotvec(np.pi/4*np.array([1, 0, 0]))
+    rott2 = Rotation.from_rotvec(-np.pi/2*np.array([1, 0, 0]))
+    
     vel = move_to_coordinate((300,0,100))
-    vel = np.append(vel, move_to_coordinate((300,200,100)))
+    vel = np.append(vel, move_in_saber_space(saber_transform, rot=rott, relative_rot=True, speed=5))
+    vel = np.append(vel, move_in_saber_space(saber_transform, rot=rott2, relative_rot=True, speed=5))
 
     time = np.arange(0, vel.size) * 1/rate
 
